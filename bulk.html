@@ -45,7 +45,7 @@
 
   <div class="card">
     <b>엑셀·한글 표에서 한꺼번에 붙여넣기 (선택)</b>
-    <p class="muted" style="margin:2px 0 6px">열 순서: <b>구분(전시/발표/실패 이야기) · 제목 · 대표 학생(학번 이름) · 참여 학생 수 · 한 줄 소개</b> — 표에서 복사해 아래에 붙여넣고 [카드로 만들기]를 누르세요. 발표 시간대와 전시 방식은 카드에서 고르세요.</p>
+    <p class="muted" style="margin:2px 0 6px">열 순서: <b>구분(전시/발표/전시+발표/실패 이야기) · 제목 · 대표 학생(학번 이름) · 참여 학생 수 · 한 줄 소개</b> — 표에서 복사해 아래에 붙여넣고 [카드로 만들기]를 누르세요. 발표 시간대와 전시 방식은 카드에서 고르세요.</p>
     <textarea id="paste" rows="3" placeholder="전시&#9;우리 동네 미세먼지 지도&#9;10305 홍길동&#9;3&#9;교내 미세먼지를 측정해 지도로 만들었어요"></textarea>
     <div class="bar"><button class="sub" id="bPaste" type="button">카드로 만들기</button></div>
   </div>
@@ -75,7 +75,7 @@ function addItem(v) {
   d.innerHTML =
     '<div class="no"><span></span><button type="button" class="del">이 건 지우기</button></div>' +
     '<div class="grid">' +
-      '<div><label>구분</label><select class="kind"><option value="">선택</option><option>전시</option><option>발표</option><option>실패 이야기</option></select></div>' +
+      '<div><label>구분</label><select class="kind"><option value="">선택</option><option>전시</option><option>발표</option><option>전시+발표</option><option>실패 이야기</option></select></div>' +
       '<div class="w2"><label>제목 (가제도 OK)</label><input class="title" placeholder="예) 급식 잔반을 줄이는 앱"></div>' +
       '<div><label>참여 학생 수</label><input class="n" inputmode="numeric" placeholder="3"></div>' +
       '<div class="w2"><label>대표 학생(학번·이름)</label><input class="rep" placeholder="10305 홍길동"></div>' +
@@ -87,7 +87,7 @@ function addItem(v) {
       '<div><label>필요한 시간(분)</label><input class="mins" inputmode="numeric" placeholder="예) 20"></div></div>';
   box.appendChild(d);
   var kind = d.querySelector('.kind');
-  function mode() { var k = kind.value; d.querySelector('.ex').classList.toggle('hide', k !== '전시'); d.querySelector('.ta').classList.toggle('hide', !(k === '발표' || k === '실패 이야기')); d.querySelector('.pw').classList.toggle('hide', !(k === '전시' && d.querySelector('.exp').value === '1')); }
+  function mode() { var k = kind.value, ex = (k === '전시' || k === '전시+발표'); d.querySelector('.ex').classList.toggle('hide', !ex); d.querySelector('.ta').classList.toggle('hide', !(k === '발표' || k === '실패 이야기' || k === '전시+발표')); d.querySelector('.pw').classList.toggle('hide', !(ex && d.querySelector('.exp').value === '1')); }
   kind.onchange = mode; d.querySelector('.exp').onchange = mode;
   d.querySelector('.del').onclick = function () { box.removeChild(d); count(); };
   if (v.kind) kind.value = v.kind; if (v.title) d.querySelector('.title').value = v.title; if (v.rep) d.querySelector('.rep').value = v.rep; if (v.n) d.querySelector('.n').value = v.n; if (v.intro) d.querySelector('.intro').value = v.intro;
@@ -106,7 +106,7 @@ document.getElementById('bPaste').onclick = function () {
   var t = document.getElementById('paste').value.split(/\r?\n/), made = 0;
   t.forEach(function (ln) {
     if (!ln.trim()) return; var c = ln.split('\t'); if (c.length < 2) c = ln.split(/\s*[|;]\s*/);
-    var k = (c[0] || '').trim(); k = /실패/.test(k) ? '실패 이야기' : (/발표/.test(k) ? '발표' : (/전시/.test(k) ? '전시' : ''));
+    var k = (c[0] || '').trim(); k = /실패/.test(k) ? '실패 이야기' : (/전시/.test(k) && /발표/.test(k) ? '전시+발표' : (/발표/.test(k) ? '발표' : (/전시/.test(k) ? '전시' : '')));
     addItem({ kind: k, title: (c[1] || '').trim(), rep: (c[2] || '').trim(), n: (c[3] || '').trim(), intro: (c[4] || '').trim() }); made++;
   });
   document.getElementById('paste').value = ''; document.getElementById('msg').innerHTML = made ? '<span class="ok">' + made + '건을 카드로 만들었어요. 발표 시간·전시 방식을 골라 주세요.</span>' : '';
