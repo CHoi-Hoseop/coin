@@ -40,12 +40,12 @@
       <div><label for="org">소속 (교과·동아리·학급)</label><input id="org" placeholder="예) 과학 교과 / 로봇 동아리"></div>
       <div><label for="teacher">지도교사</label><input id="teacher" placeholder="이름"></div>
     </div>
-    <p class="muted" style="margin:8px 0 0">※ 전시 PDF(A2)는 여기서 받지 않아요. 제출 기간·방법은 추후 안내드려요. ※ 학급 부스·장기자랑은 학생이 직접 신청해요(별도 신청서).</p>
+    <p class="muted" style="margin:8px 0 0">※ 전시 PDF(A2)는 여기서 받지 않아요. 제출 기간·방법은 추후 안내드려요. ※ 학급 부스·SHOW ME THE 끼은 학생이 직접 신청해요(별도 신청서).</p>
   </div>
 
   <div class="card">
     <b>엑셀·한글 표에서 한꺼번에 붙여넣기 (선택)</b>
-    <p class="muted" style="margin:2px 0 6px">열 순서: <b>구분(전시/발표/전시+발표/실패 이야기) · 제목 · 대표 학생(학번 이름) · 참여 학생 수 · 한 줄 소개</b> — 표에서 복사해 아래에 붙여넣고 [카드로 만들기]를 누르세요. 발표 시간대와 전시 방식은 카드에서 고르세요.</p>
+    <p class="muted" style="margin:2px 0 6px">열 순서: <b>구분(전시/발표/전시+발표/실패 이야기) · 제목 · 참여 학생 전원(학번 이름, 여러 명은 쉼표로) · 참여 학생 수 · 한 줄 소개</b> — 표에서 복사해 아래에 붙여넣고 [카드로 만들기]를 누르세요. 발표 시간대와 전시 방식은 카드에서 고르세요.</p>
     <textarea id="paste" rows="3" placeholder="전시&#9;우리 동네 미세먼지 지도&#9;10305 홍길동&#9;3&#9;교내 미세먼지를 측정해 지도로 만들었어요"></textarea>
     <div class="bar"><button class="sub" id="bPaste" type="button">카드로 만들기</button></div>
   </div>
@@ -66,7 +66,7 @@
 
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBcTW2Pmh0zMAMqXArfnAmiRgTCuyfuoRXJegWzeFzf-a8GzWyjX2aoPSG1CaYIvxV/exec';
-var SLOTS = ['12/21(월) 6~7교시', '12/22(화) 1~2교시', '12/22(화) 3~4교시', '12/22(화) 5~6교시'];
+var SLOTS = ['12/22(화) 오전', '12/22(화) 오후(연장 시)'];
 var box = document.getElementById('items'), seq = 0;
 function h(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function count() { var n = box.querySelectorAll('.item').length; document.getElementById('cnt').textContent = '현재 ' + n + '건'; box.querySelectorAll('.item .no span').forEach(function (e, i) { e.textContent = (i + 1) + '번째 건'; }); }
@@ -78,7 +78,7 @@ function addItem(v) {
       '<div><label>구분</label><select class="kind"><option value="">선택</option><option>전시</option><option>발표</option><option>전시+발표</option><option>실패 이야기</option></select></div>' +
       '<div class="w2"><label>제목 (가제도 OK)</label><input class="title" placeholder="예) 급식 잔반을 줄이는 앱"></div>' +
       '<div><label>참여 학생 수</label><input class="n" inputmode="numeric" placeholder="3"></div>' +
-      '<div class="w2"><label>대표 학생(학번·이름)</label><input class="rep" placeholder="10305 홍길동"></div>' +
+      '<div class="w2"><label>참여 학생 전원(학번·이름)</label><input class="rep" placeholder="10305 홍길동, 10412 김철수"></div>' +
       '<div class="wall"><label>한 줄 소개</label><input class="intro" placeholder="어떤 작품·발표인지 한두 문장"></div>' +
     '</div>' +
     '<div class="detail ex hide"><div><label>전시 방식</label><select class="exp"><option value="0">A2 포스터(PDF)만</option><option value="1">A2 포스터 + 태블릿 체험(학생이 직접 사용)</option></select></div>' +
