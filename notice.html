@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>문화 아고라 기획 메모지</title>
+<title>문화 아고라 학급 안내 자료</title>
 <style>
   :root { --ink: #1a1d2e; --mut: #555a75; --line: #cfd3ea; --pri: #4b3df2; --soft: #eef0ff; --gold: #fff6dc; }
   * { box-sizing: border-box; }
@@ -18,106 +18,112 @@
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 6px; } th, td { border: 1px solid var(--line); padding: 5px 8px; text-align: left; vertical-align: top; } th { background: var(--soft); font-size: 12.5px; } td:first-child { font-weight: 800; background: #f7f7fd; white-space: nowrap; }
   .box { border: 1.5px solid var(--pri); background: var(--soft); border-radius: 10px; padding: 8px 12px; margin: 8px 0; } .box.gold { border-color: #f2a900; background: var(--gold); }
   .muted { color: var(--mut); font-size: 12px; } .pb { break-before: page; }
-  .row { display: flex; gap: 14px; align-items: flex-start; } .row > div { flex: 1; }
-  #qr { width: 120px; height: 120px; flex: none; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--mut); text-align: center; padding: 4px; }
+  .row { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; } .row > .chk { flex: 1 1 auto; min-width: 0; }
+  .qrs { display: flex; gap: 10px; flex: none; margin-left: auto; justify-content: flex-end; }
+  .qrbox { width: 128px; text-align: center; flex: none; } .qrimg { width: 112px; height: 112px; margin: 0 auto; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mut); padding: 4px; }
+  .qrimg canvas, .qrimg img { display: block; } .qrcap { font-size: 11.5px; font-weight: 800; margin-top: 3px; } .qrurl { font-size: 9.5px; color: #555a75; word-break: break-all; line-height: 1.25; }
   .memo td { height: 30px; } .memo td:first-child { width: 28%; }
   .chk { font-size: 13px; } .chk div { margin: 3px 0; }
-  .page { display: none; } .page.show { display: block; }
-  .page.show ~ .page.show { break-before: page; }
-  .sel { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 700; } .sel label { cursor: pointer; }
-  .ln td { height: 24px; } .lines { border: 1px solid var(--line); border-radius: 6px; min-height: 40px; padding: 4px 8px; margin: 3px 0 6px; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @page { size: A4; margin: 9mm; }
-  @media print { body { background: #fff; font-size: 12.5px; line-height: 1.45; } .bar { display: none; } .page { box-shadow: none; margin: 0; width: auto; padding: 0; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .pb { break-before: page; } .hero h1 { font-size: 24px; } h2 { margin: 9px 0 4px; } }
+  @media print { .qrurl { font-size: 8.5px; } body { background: #fff; font-size: 11.4px; line-height: 1.34; } table { font-size: 12px !important; } th, td { padding: 3px 7px !important; } .bar { display: none; } .page { box-shadow: none; margin: 0; width: auto; padding: 0; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .pb { break-before: page; } .hero h1 { font-size: 24px; } h2 { margin: 7px 0 3px; } .hero { padding: 10px 8px; } .box { margin: 5px 0; } }
 </style>
 </head>
 <body>
-<div class="bar"><b>📝 문화 아고라 기획 메모지 <span class="muted">· 인쇄할 것을 고르세요 (각 1쪽)</span></b>
-  <label><input type="checkbox" id="c-booth" checked> 🏫 학급 부스</label> <label><input type="checkbox" id="c-exhibit" checked> 🎓 전시·발표</label> <label><input type="checkbox" id="c-talent" checked> 🎤 SHOW ME THE 끼</label>
-  <button onclick="print()">🖨 인쇄 / PDF로 저장</button>
-  <div class="muted" style="flex:1 1 100%;font-size:13px">👩‍🏫 <b>담임선생님께서 필요한 종류만 체크해 인쇄</b>한 뒤 학생들에게 나눠 주세요. 학생은 적어서 선생님께 냅니다.</div></div>
+<div class="bar"><b>📄 문화 아고라 학급 안내 자료 <span class="muted">· 학급 안내용 (1쪽)</span></b><button onclick="print()">🖨 인쇄 / PDF로 저장</button></div>
 
-<div class="page show" id="p-booth">
-  <div class="hero"><h1>🏫 학급 부스 기획 메모지</h1><div>학급 회의에서 함께 적어요 → 학급 대표가 <b>학급 부스 신청서</b>에 입력 (담임선생님과 상의) · 마감 11/27(금)</div></div>
-  <table class="memo">
-    <tr><td>우리 반</td><td>____학년 ____반 &nbsp;&nbsp; 담임선생님: ____________ &nbsp;&nbsp; 대표 학생: ____________</td></tr>
-    <tr><td>부스를 할까요?</td><td>☐ 운영해요 &nbsp;&nbsp; ☐ 운영하지 않아요</td></tr>
-    <tr><td>부스 이름</td><td></td></tr>
-    <tr><td>종류</td><td>☐ 먹거리 &nbsp; ☐ 게임·체험 &nbsp; ☐ 전시·공연 &nbsp; ☐ 물품 판매 &nbsp; ☐ 기타</td></tr>
-    <tr><td>한두 문장 소개</td><td style="height:48px"></td></tr>
-  </table>
-  <h2>프로그램과 코인 가격</h2>
-  <table class="memo"><tr><th>프로그램 이름</th><th style="width:20%">코인</th><th style="width:30%">1회 시간 / 동시 인원</th></tr>
-    <tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"></td><td></td><td></td></tr>
-  </table>
-  <h2>역할 분담</h2>
-  <table class="memo"><tr><th style="width:30%">역할</th><th>맡을 사람</th></tr><tr><td style="width:auto">준비·만들기</td><td></td></tr><tr><td style="width:auto">운영(안내·정리)</td><td></td></tr><tr><td style="width:auto">계산(코인 받기)</td><td></td></tr><tr><td style="width:auto">청소·정리</td><td></td></tr></table>
-  <h2>예산 (필요한 것)</h2>
-  <table class="memo"><tr><th>품목</th><th style="width:16%">수량</th><th style="width:22%">금액(원)</th></tr>
-    <tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"></td><td></td><td></td></tr><tr><td style="width:auto"><b>합계</b></td><td></td><td></td></tr></table>
-  <div class="box gold"><b>안전·위생 확인</b> (먹거리 부스는 모두 체크)
-    <div class="chk">☐ 손 씻기·위생장갑·앞치마 착용 &nbsp; ☐ 일회용 용기·수저 사용 &nbsp; ☐ 조리·판매 장소 청결 유지<br>☐ 알레르기 유발 재료 표시 &nbsp; ☐ 불·전열기구는 담임선생님 감독 아래 사용 &nbsp; ☐ 위험한 물건(칼·불·물 등)과 대책을 적었어요</div></div>
-  <p class="muted">필요한 물품·시설: ☐ 책상 ☐ 의자 ☐ 전기(멀티탭) ☐ 물 ☐ 가열 기구 ☐ 빔프로젝터·스피커 ☐ 교실 밖 공간</p>
-</div>
+<div class="page">
+  <div class="hero"><h1>🎪 문화고 문화 아고라 안내</h1><div>학술제 + 축제 · 12월 22일(화) ~ 23일(수) · 학생안전부 / 미래인재부 / 학생회</div></div>
 
-
-<div class="page show" id="p-exhibit">
-  <div class="hero"><h1>🎓 전시·발표 기획 메모지</h1><div>학술제(12/22 오전) · 학생이 적어요 → 교과·동아리·담임선생님이 확인해 <b>선생님용 신청서</b>에 제출 · 마감 12/14(월)</div></div>
-  <table class="memo">
-    <tr><td>소속 / 지도교사</td><td>(교과·동아리·학급) ______________________ &nbsp; 지도교사: ______________</td></tr>
-    <tr><td>신청 구분</td><td>☐ 전시 &nbsp;&nbsp; ☐ 발표 &nbsp;&nbsp; ☐ 실패 이야기 발표 <span class="muted">(복수 가능)</span></td></tr>
-    <tr><td>제목(가제 가능)</td><td></td></tr>
-    <tr><td>한두 문장 소개</td><td style="height:44px"></td></tr>
-    <tr><td>참여 학생</td><td>참여 학생 전원(학번·이름): ____________________________ &nbsp; 참여 인원: ______명</td></tr>
+  <h2>문화 아고라가 뭐예요?</h2>
+  <p style="margin:3px 0">1년 동안 우리가 한 일을 전시하고 발표하고, 학급 부스에서 함께 놀며, SHOW ME THE 끼로 마무리하는 우리 학교 연말 행사예요.</p>
+  <table>
+    <tr><th style="width:26%">날짜</th><th>내용</th></tr>
+    <tr><td>12/22(화) 오전</td><td>🎓 학술제 — 작품 전시(로비·강당 앞 광장) + 강당 발표 <span class="muted">(상황에 따라 오후까지 이어질 수 있어요)</span></td></tr>
+    <tr><td>12/23(수) 오전</td><td>🏫 학급 부스 — 우리 반이 직접 열고 운영해요</td></tr>
+    <tr><td>12/23(수) 오후</td><td>🎤 강당 SHOW ME THE 끼 — 신청한 팀이 무대에 서고, 후원 투표와 응원 메시지로 함께해요</td></tr>
+    <tr><td>12/24(목)</td><td>방학식 (1교시 정리)</td></tr>
   </table>
-  <div class="two">
-    <div>
-      <h2>전시일 때 (A2 PDF 1장)</h2>
-      <div class="chk"><div>전시 방식: ☐ A2 포스터(PDF)만 &nbsp; ☐ A2 포스터 + 태블릿 체험</div><div>태블릿 체험이면: ☐ 책상 필요 &nbsp; ☐ 전원(콘센트) 필요</div></div>
-      <div class="muted" style="margin-top:4px">포스터에 넣을 것 (체크하며 준비)</div>
-      <div class="chk"><div>☐ 제목 · 만든 사람 · 소속 &nbsp; ☐ 한 줄 요약</div><div>☐ 궁금했던 점(탐구 질문) &nbsp; ☐ 방법과 과정</div><div>☐ 결과(그림·사진·표) &nbsp; ☐ 배운 점·느낀 점</div><div>☐ 출처·저작권 확인 &nbsp; ☐ A2 PDF로 저장</div></div>
-      <div class="muted" style="margin-top:3px">A2 PDF 제출 기간은 추후 안내드려요. 제출처는 [제출처]예요. (파일명: 소속_제목.pdf)</div>
-    </div>
-    <div>
-      <h2>발표일 때</h2>
-      <div class="chk"><div>필요한 시간: ______분 &nbsp; 장비: ______________</div></div>
-      <div class="muted" style="margin-top:4px">발표 구성 (분 배분)</div>
-      <table class="memo ln"><tr><td style="width:55%">도입(왜 했나요?)</td><td>____분</td></tr><tr><td>본론(어떻게, 무엇을)</td><td>____분</td></tr><tr><td>마무리(배운 점)</td><td>____분</td></tr></table>
-    </div>
+
+  <h2>🎓 학술제 — 내 이야기를 보여줄 수 있어요</h2>
+  <ul>
+    <li><b>전시</b>: 1년 동안 만든 보고서, 작품, 포스터, 실물 결과물</li>
+    <li><b>발표</b>: 탐구·프로젝트 결과를 강당에서 발표</li>
+    <li><b>실패 이야기</b>(새로 생각 중): 실패한 도전과 거기서 배운 점을 솔직하게 나누는 발표</li>
+  </ul>
+  <p class="muted" style="margin:2px 0">전시·발표·실패 이야기는 <b>교과·동아리·담임선생님이 대신 신청</b>해 주세요. 하고 싶은 친구는 <b>기획 메모지</b>(별도 인쇄본)를 적어 선생님께 드려요. (마감 12/14 월)</p>
+
+    <div class="box gold" style="margin-top:6px"><b>📝 기획 메모지는 담임선생님이 인쇄해 주세요!</b>
+    <ol style="margin:4px 0;padding-left:20px">
+      <li><b>담임선생님</b>: 기획 메모지 QR(또는 memo.html 주소)로 접속 → 필요한 종류(🎓 전시·발표 / 🎤 SHOW ME THE 끼)만 체크 → <b>‘🖨 인쇄 / PDF로 저장’</b> → 학생들에게 나눠 주기 <span class="muted">(학생이 직접 뽑지 않아요)</span></li>
+      <li><b>학생</b>: 메모지에 제목·하고 싶은 내용·<b>함께하는 친구 전원의 학번과 이름</b>을 적어요. 하고 싶은 사람만 적으면 돼요.</li>
+      <li><b>학생</b>: 다 적은 메모지를 담임선생님(또는 교과·동아리 선생님)께 <b>12/14(월)까지</b> 내요.</li>
+      <li><b>선생님</b>: 메모지를 보고 ‘신청서(선생님용)’에 대신 입력해요. SHOW ME THE 끼는 <b>대표 학생</b>이 담임선생님과 상의해 직접 입력해요.</li>
+    </ol></div>
+
+  <div class="box gold" style="margin-top:6px"><b>💡 이런 것들이 있어요 (예시)</b>
+    <ul style="margin:3px 0">
+      <li><b>전시</b>: 우리 동네 미세먼지 지도 · 급식 잔반 줄이는 앱(태블릿으로 직접 체험) · 독도의 역사 카드뉴스</li>
+      <li><b>발표</b>: 수면 시간과 성적, 정말 관계가 있을까? · 동아리 로봇 대회 도전기</li>
+      <li><b>실패 이야기</b>: 세 번 망한 앱 개발, 그래서 배운 것 · 첫 실험은 왜 실패했을까?</li>
+      <li><b>학급 부스</b>: 먹거리(떡볶이·음료) · 게임·체험(방탈출·미니 게임) · 전시·공연(포토존·미니 공연) · 물품 판매</li>
+    </ul></div>
+
+  <h2>🎤 SHOW ME THE 끼 — 무대에 서고 싶은 사람?</h2>
+  <ul>
+  </ul>
+  <div class="row">
+    <ul style="margin:0;padding-left:18px">
+      <li>12/23(수) 오후 강당 무대에 서고 싶은 학생(팀)은 <b>SHOW ME THE 끼 기획 메모지</b>를 적고, <b>대표 학생</b>이 담임선생님(지도교사)과 상의해 <b>SHOW ME THE 끼 신청서</b>(오른쪽 QR)를 <b>12/14(월)까지 팀당 1번</b> 내 주세요. (노래·댄스·밴드·연극·마술 등, 개인도 팀도 OK)</li>
+      <li>안전하고 모두가 즐거운 공연으로 준비해요. 순서는 학생회·학생안전부가 정해 알려 줘요.</li>
+    </ul>
+    <div class="qrs"><div class="qrbox" data-k="t"><div class="qrimg">QR</div><div class="qrcap">SHOW ME THE 끼 신청서</div><div class="qrurl"></div></div></div>
   </div>
-  <h2>실패 이야기일 때 <span class="muted">(실패한 도전과 거기서 배운 점)</span></h2>
-  <table class="memo ln"><tr><td>무엇에 도전했나요?</td><td></td></tr><tr><td>어떻게 실패했나요?</td><td></td></tr><tr><td>왜 그랬을까요?</td><td></td></tr><tr><td>거기서 배운 점은?</td><td></td></tr><tr><td>다음에는 어떻게 할까요?</td><td></td></tr></table>
+
+  <h2>🪙 문화코인 — 행사에서 쓰는 가상 화폐</h2>
+  <ul>
+    <li>모두에게 <b>학생 QR 카드</b>가 지급돼요. 카드는 내 지갑이니 잘 간직하고, 잃어버리면 바로 담임선생님께 말하세요.</li>
+    <li>발표를 듣는 시간만큼 코인을 벌고(입장·퇴장 QR), 마음에 드는 작품·발표에 좋아요를 눌러요. <b>내 작품·발표가 좋아요를 받으면 나도 코인을 받아요!</b></li>
+    <li>코인으로 <b>학급 부스</b>를 이용하고, SHOW ME THE 끼 무대에서는 <b>후원·응원</b>에도 써요.</li>
+    <li>12/18(금) 카드를 받고 <b>시험 운영</b>을 해 봐요. 이때 기록은 지워지고 행사 때 처음부터 시작해요.</li>
+  </ul>
+
+  <h2>🏫 학급 부스 — 오늘 우리 반이 정할 것</h2>
+  <div class="box">
+    <b>우리 반이 직접 열고, 다른 반 친구들이 코인으로 이용하는 부스예요.</b> 오늘 학급에서 의논해 정하고, <b>학급 대표 학생</b>이 담임선생님과 상의해 <b>학급 부스 신청서</b>(오른쪽 QR)를 <b>11/27(금)까지 반 대표 1번만</b> 내 주세요.
+    <div class="row" style="margin-top:6px">
+      <div class="chk">
+        <div>① 부스를 할까요? (안 해도 괜찮아요. 안 한다고만 알려 줘요)</div>
+        <div>② 무엇을 할까요? 먹거리 · 게임·체험 · 전시·공연 · 물품 판매</div>
+        <div>③ 프로그램은 몇 개, 이용 가격은 몇 코인?</div>
+        <div>④ 누가 무엇을 맡을까요? (역할 분담)</div>
+        <div>⑤ 돈이 얼마나 필요할까요? (예산 · 위생 · 안전도 함께)</div>
+      </div>
+      <div class="qrs"><div class="qrbox" data-k="b"><div class="qrimg">QR</div><div class="qrcap">학급 부스 신청서</div><div class="qrurl"></div></div></div>
+    </div>
+    <div class="muted" style="margin-top:4px">부스 가격(코인)은 전체 학생의 코인 규모에 맞춰 조정될 수 있어요. 예산은 학생회·학교와 협의해 최종 결정돼요. 먹거리 부스는 위생·안전 확인이 꼭 필요해요.</div>
+  </div>
+  <p class="muted" style="margin:6px 0 0">문의: 학생안전부 · 학생회 · 담임선생님 &nbsp;&nbsp; ※ 일정과 내용은 학교 사정에 따라 바뀔 수 있어요.</p>
 </div>
 
-<div class="page show" id="p-talent">
-  <div class="hero"><h1>🎤 SHOW ME THE 끼 기획 메모지</h1><div>12/23(수) 오후 강당 · 학생이 적어요 → 대표 학생이 담임선생님(지도교사)과 상의해 <b>SHOW ME THE 끼 신청서</b>에 입력 · 마감 12/14(월)</div></div>
-  <table class="memo">
-    <tr><td>팀 이름</td><td>(개인이면 이름) </td></tr>
-    <tr><td>종목</td><td>☐ 노래 &nbsp; ☐ 댄스 &nbsp; ☐ 악기·밴드 &nbsp; ☐ 연극·코미디 &nbsp; ☐ 마술·퍼포먼스 &nbsp; ☐ 기타</td></tr>
-    <tr><td>곡명·내용</td><td></td></tr>
-    <tr><td>대표 학생 / 담임(지도교사)</td><td>대표 학생(학번·이름): ______________ &nbsp; 담임(지도교사): ______________</td></tr>
-    <tr><td>공연 시간</td><td>____분 <span class="muted">(순서를 정할 때 쓰여요)</span></td></tr>
-  </table>
-  <h2>참가자 명단</h2>
-  <table class="memo ln"><tr><th style="width:12%">번호</th><th style="width:30%">학번</th><th>이름</th></tr>
-    <tr><td style="width:auto">1</td><td></td><td></td></tr><tr><td style="width:auto">2</td><td></td><td></td></tr><tr><td style="width:auto">3</td><td></td><td></td></tr><tr><td style="width:auto">4</td><td></td><td></td></tr><tr><td style="width:auto">5</td><td></td><td></td></tr><tr><td style="width:auto">6</td><td></td><td></td></tr></table>
-  <h2>필요한 것</h2>
-  <div class="chk"><div>☐ 무선 마이크(__개) &nbsp; ☐ 스탠드 마이크 &nbsp; ☐ 음원 연결(스마트폰·USB) &nbsp; ☐ 영상·화면 &nbsp; ☐ 악기·앰프 &nbsp; ☐ 기타: ______________</div></div>
-  <h2>연습 계획 · 의상 · 소품</h2>
-  <div class="lines" style="min-height:62px"></div>
-  <div class="box gold"><b>안전·품위 확인</b> (모두 체크해야 승인돼요)
-    <div class="chk">☐ 선정적·폭력적·혐오 표현이 없는 공연입니다<br>☐ 위험한 동작·소품(불·날카로운 물건·높은 곳 등)을 쓰지 않습니다<br>☐ 연습 장소와 시간을 스스로 확보했습니다</div></div>
-  <p class="muted">담임선생님(지도교사) 확인: ☐ 협의했습니다 &nbsp; 서명: ______________ &nbsp;&nbsp; ※ 공연 순서는 학생회·학생안전부가 정해 알려 드려요.</p>
-</div>
+
 
 <script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbxBcTW2Pmh0zMAMqXArfnAmiRgTCuyfuoRXJegWzeFzf-a8GzWyjX2aoPSG1CaYIvxV/exec';
 (function () {
-  var type = new URLSearchParams(location.search).get('type');
-  ['booth', 'exhibit', 'talent'].forEach(function (k) {
-    var cb = document.getElementById('c-' + k), pg = document.getElementById('p-' + k);
-    if (type && type !== 'all') cb.checked = (type === k);
-    function sync() { pg.classList.toggle('show', cb.checked); } cb.onchange = sync; sync();
-  });
+  function sib(f) { try { if (/^https?:|^file:/.test(location.href)) return new URL(f, location.href).href; } catch (e) {} return ''; }
+  var q = new URLSearchParams(location.search), have = { u: q.get('u') || '', b: q.get('b') || sib('booth.html'), t: q.get('t') || sib('talent.html') };
+  function draw(k, u) {
+    var box = document.querySelector('.qrbox[data-k="' + k + '"]'); if (!box || !u) return;
+    var d = box.querySelector('.qrimg'); d.innerHTML = ''; d.style.border = '0'; d.style.padding = '0';
+    try { new QRCode(d, { text: u, width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+    box.querySelector('.qrurl').textContent = u.replace(/^https?:\/\//, '');
+  }
+  function all() { draw('u', have.u); draw('b', have.b); draw('t', have.t); }
+  var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  s.onload = function () {
+    all();
+  };
+  document.head.appendChild(s);
 })();
 </script>
 </body>
