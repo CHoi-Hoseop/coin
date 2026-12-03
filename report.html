@@ -78,7 +78,7 @@ function draw() {
   a.appendChild(el('h2', '', '4. 작품 좋아요 TOP')); a.appendChild(bars(r.likesTop.slice(0, 8), function (x) { return x.no + '번 ' + x.name; }, function (x) { return x.n; }, function (x) { return fmt(x.n) + '회'; }));
   b.appendChild(el('h2', '', '5. 학급 부스·마켓 매출')); b.appendChild(bars(r.booth.slice(0, 8), function (x) { return x.name; }, function (x) { return x.sum; }, function (x) { return fmt(x.sum) + 'C'; }));
   two.appendChild(a); two.appendChild(b); d.appendChild(two);
-  var s6 = sec('6. 후원 투표 전광판 (장기자랑)'); s6.appendChild(bars(r.super, function (x) { return x.name; }, function (x) { return x.sum; }, function (x) { return fmt(x.sum) + 'C'; }));
+  var s6 = sec('6. 후원 투표 전광판 (SHOW ME THE 끼)'); s6.appendChild(bars(r.super, function (x) { return x.name; }, function (x) { return x.sum; }, function (x) { return fmt(x.sum) + 'C'; }));
   s6.appendChild(el('div', 'muted', '후원 총 ' + fmt(r.super.reduce(function (a, x) { return a + x.n; }, 0)) + '건 · 후원 총액 ' + fmt(r.super.reduce(function (a, x) { return a + x.sum; }, 0)) + 'C')); d.appendChild(s6);
   var s7 = sec('7. 응원 메시지'); s7.appendChild(kpi([['응원 메시지', fmt(r.msgTotal) + '개'], ['보낸 학생', fmt(r.msgSenders) + '명'], ['부적절 차단', fmt(r.msgBlocked) + '건'], ['전교생 잔액 합계', fmt(r.balanceSum) + 'C']])); d.appendChild(s7);
   var s8 = sec('8. 시상'); var aw = el('div', 'aw');
