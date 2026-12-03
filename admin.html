@@ -341,7 +341,7 @@ function drawLst() {
   var body = el('div'); p.appendChild(body); body.appendChild(el('div', 'desc', '불러오는 중...'));
   api('adminTable', [PW, LST.key]).then(function (r) { if (!r.ok) { body.innerHTML = ''; body.appendChild(el('div', 'desc', r.msg || '불러오지 못했어요')); return; } LST.data = r; drawRows(body); }).catch(function () { body.innerHTML = ''; body.appendChild(el('div', 'desc', '연결에 실패했어요. 새로고침해 주세요.')); });
 }
-var LHELP = { '부스': '부스별 프로그램과 가격이에요. [사용]을 끄면 태블릿 목록에서 빠집니다.', '작품': '학술제 작품 목록이에요. 금액을 비워 두면 기본 금액을 써요.', '공연': '장기자랑 팀이에요. [후원 받기]를 닫힘으로 하면 폰 후원 목록에서 빠집니다.', '근로': '고정 금액 근로 업무예요. (분당 코인으로 계산하는 ⏱ 시간제 근로는 [⚙ 설정값]의 근로분당코인에서 정해요)', '학생': '학생 이름·잔액·초기코인·상점을 고칠 수 있어요. 잔액을 바꾸면 거래내역에 [관리자조정]으로 기록돼요. 학번·임의ID는 시트에서만 바꿀 수 있어요.' };
+var LHELP = { '부스': '부스별 프로그램과 가격이에요. [사용]을 끄면 태블릿 목록에서 빠집니다.', '작품': '학술제 작품 목록이에요. 금액을 비워 두면 기본 금액을 써요.', '공연': 'SHOW ME THE 끼 팀이에요. [후원 받기]를 닫힘으로 하면 폰 후원 목록에서 빠집니다.', '근로': '고정 금액 근로 업무예요. (분당 코인으로 계산하는 ⏱ 시간제 근로는 [⚙ 설정값]의 근로분당코인에서 정해요)', '학생': '학생 이름·잔액·초기코인·상점을 고칠 수 있어요. 잔액을 바꾸면 거래내역에 [관리자조정]으로 기록돼요. 학번·임의ID는 시트에서만 바꿀 수 있어요.' };
 function drawRows(body) {
   body.innerHTML = ''; var d = LST.data, cols = d.cols;
   var top = el('div', 'card'), q = document.createElement('input'); q.placeholder = '🔍 검색'; q.value = LST.q; top.appendChild(q); top.appendChild(el('div', 'desc', LHELP[LST.key] + ' (' + d.rows.length + '개)'));
