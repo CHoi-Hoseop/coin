@@ -23,41 +23,80 @@
   .qrbox { width: 128px; text-align: center; flex: none; } .qrimg { width: 112px; height: 112px; margin: 0 auto; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--mut); padding: 4px; }
   .qrimg canvas, .qrimg img { display: block; } .qrcap { font-size: 11.5px; font-weight: 800; margin-top: 3px; } .qrurl { font-size: 9.5px; color: #555a75; word-break: break-all; line-height: 1.25; }
   .memo td { height: 30px; } .memo td:first-child { width: 28%; }
-  .chk { font-size: 13px; word-break: keep-all; } td { word-break: keep-all; } .chk div { margin: 3px 0; }
+  .chk { font-size: 15px; line-height:1.65; word-break: keep-all; } td { word-break: keep-all; } .chk div { margin: 3px 0; }
   @page { size: A4; margin: 9mm; }
   @media print { .qrs { grid-template-columns: repeat(2, 112px); gap: 2px 8px; } .qrbox { width: 112px; } .qrimg { width: 96px !important; height: 96px !important; } .qrimg canvas, .qrimg img { width: 96px !important; height: 96px !important; } .qrcap { font-size: 10.5px; margin-top: 1px; } .qrurl { font-size: 8.5px; } body { background: #fff; font-size: 11px; line-height: 1.32; } table { font-size: 11px !important; } th, td { padding: 3px 6px !important; } .bar { display: none; } .page { box-shadow: none; margin: 0; width: auto; padding: 0; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .pb { break-before: page; } .hero h1 { font-size: 24px; } h2 { margin: 6px 0 3px; font-size: 14px; } .hero { padding: 9px 8px; margin-bottom: 2px; } .hero h1 { font-size: 21px; } .box { margin: 4px 0; padding: 6px 10px; } }
 </style>
 </head>
 <body>
-<div class="bar"><b>📄 문화 아고라 선생님 안내문 <span class="muted">· 교과·동아리·담임선생님용 (1쪽)</span></b><button onclick="print()">🖨 인쇄 / PDF로 저장</button></div>
+<div class="bar"><b>📄 문화 아고라 선생님 안내문 <span class="muted">· 교과·동아리·담임선생님용 (2쪽)</span></b><button onclick="print()">🖨 인쇄 / PDF로 저장</button></div>
 
 <div class="page">
   <div class="hero"><h1>🎪 2026 문화 아고라 · 선생님 안내</h1><div>학술제 + 축제 · 12/22(화) ~ 23(수)</div></div>
 
-  <h2>이렇게 진행해요</h2>
+  <h2>행사 일정</h2>
   <table>
-    <tr><td style="width:26%">12/22(화) 오전</td><td>🎓 <b>학술제</b> — 작품 전시(로비·강당 앞 광장) + 강당 발표 <span class="muted">(상황에 따라 오후까지 이어질 수 있어요)</span></td></tr>
-    <tr><td>12/23(수)</td><td>오전 🏫 <b>학급 부스</b>(각 교실) / 오후 🎤 <b>SHOW ME THE 끼</b>(강당 무대, 댄스공연팀 초청)</td></tr>
+    <tr><td style="width:26%">12/22(화) 오전</td><td>🎓 <b>학술제</b> — 작품 전시(현관 로비·복도·창의융합실) + 강당 발표 <span class="muted">(상황에 따라 오후까지)</span></td></tr>
+    <tr><td>12/23(수) 오전</td><td>🏫 <b>학급 부스</b> (각 교실)</td></tr>
+    <tr><td>12/23(수) 오후</td><td>🎤 <b>SHOW ME THE 끼</b> (강당 무대)</td></tr>
   </table>
-  <p style="margin:4px 0">학생들은 <b>학생 QR 카드의 ‘문화코인’</b>으로 발표를 듣고, 작품에 좋아요를 누르고, 부스를 즐겨요.</p>
 
-  <h2>선생님께 부탁드려요</h2>
-  <div class="box gold" style="font-size:15px"><b>교과·동아리·학급에서 전시하거나 발표할 학생·팀을 12/14(월)까지 알려 주세요.</b></div>
+  <div class="box gold"><b>담임선생님께 부탁드려요 (12/14(월)까지)</b><br>
+  ① <b>기획 메모지를 선생님이 직접 인쇄</b>해서 학생들에게 나눠 주세요. 학생들이 직접 뽑을 수는 없어요.<br>
+  ② 학생이 적어 오면 선생님이 확인해서 <b>신청서에 입력</b>해 주세요. (교과·동아리 선생님도 같아요.)</div>
+
+  <h2>① 기획 메모지 인쇄하기 <span class="muted">(담임선생님)</span></h2>
   <div class="row">
-    <div class="chk" style="font-size:14px">
-      <div>① <b>오른쪽 신청서 QR</b>을 찍어 접속 (전시 · 발표 · 전시+발표 · 실패 이야기)</div>
-      <div>② <b>한 페이지에서 여러 건</b>을 한 번에 제출할 수 있어요. 엑셀·한글 표를 붙여넣어도 돼요.</div>
-      <div>③ 여러 명이 함께하면 <b>참여 학생 전원의 학번</b>을 적어 주세요. 문화코인이 모두에게 지급돼요.</div>
-      <div>④ 전시 작품은 <b>A2 PDF</b>로 받아요. 제출 방법은 나중에 안내드려요.</div>
-      <div class="muted" style="margin-top:8px">※ 학급 부스와 SHOW ME THE 끼는 <b>학생 대표가 직접 신청</b>해요. 담임선생님은 확인·상담만 해 주세요.</div>
+    <div class="chk">
+      <div><b>1.</b> 오른쪽 <b>‘기획 메모지’ QR</b>을 휴대폰으로 찍거나, 아래 주소를 컴퓨터 인터넷 창에 입력해요.</div>
+      <div><b>2.</b> 화면 위쪽에 종류 체크칸이 있어요. <b>우리 반에 필요한 것만 체크</b>해요.<br>
+        &nbsp;&nbsp;🎓 <b>전시·발표</b> : 전시나 발표를 하고 싶은 학생용<br>
+        &nbsp;&nbsp;🎤 <b>SHOW ME THE 끼</b> : 무대 공연을 하고 싶은 학생용<br>
+        &nbsp;&nbsp;<span class="muted">(🏫 학급 부스 칸은 학급 시간에 따로 안내돼요. 체크하지 않아도 돼요.)</span></div>
+      <div><b>3.</b> 화면 위의 <b>‘🖨 인쇄 / PDF로 저장’</b> 버튼을 눌러 <b>학급 인원만큼 또는 희망자 수만큼</b> 인쇄해요.</div>
+      <div><b>4.</b> 학생들에게 나눠 주고 <b>“하고 싶은 사람만 적어서 ~일까지 선생님께 내요”</b>라고 말해 주세요.</div>
     </div>
-    <div class="qrs"><div class="qrbox" data-k="u"><div class="qrimg">QR</div><div class="qrcap">신청서 (선생님용)</div><div class="qrurl"></div></div><div class="qrbox" data-k="m"><div class="qrimg">QR</div><div class="qrcap">기획 메모지 (인쇄용)</div><div class="qrurl"></div></div></div>
+    <div class="qrs" style="grid-template-columns:128px"><div class="qrbox" data-k="m"><div class="qrimg">QR</div><div class="qrcap">기획 메모지 (인쇄용)</div><div class="qrurl"></div></div></div>
+  </div>
+
+  <h2>② 학생이 해요 <span class="muted">(메모지 적기)</span></h2>
+  <div class="chk">
+    <div>• 메모지에 <b>제목, 하고 싶은 내용, 함께하는 친구의 학번·이름</b>을 적어요. <b>함께하는 친구가 있으면 전원</b>을 적어요.</div>
+    <div>• 적은 메모지를 <b>담임선생님(또는 교과·동아리 선생님)께</b> 내요.</div>
+    <div class="muted">※ 학급 부스와 SHOW ME THE 끼는 학생 대표가 직접 신청서를 내요. 담임선생님은 메모지를 확인하고 상담만 해 주세요.</div>
+  </div>
+
+  <h2 class="pb">③ 선생님이 신청서에 입력하기 <span class="muted">(전시·발표 · 12/14(월) 마감)</span></h2>
+  <div class="row">
+    <div class="chk">
+      <div><b>1.</b> 오른쪽 <b>‘신청서(선생님용)’ QR</b>을 찍어 접속해요. (컴퓨터에서 하면 더 편해요)</div>
+      <div><b>2.</b> 위쪽에 <b>소속</b>(예: 2학년 3반, 과학 교과, 로봇 동아리)과 <b>지도교사</b>(선생님 이름)를 적어요.</div>
+      <div><b>3.</b> 학생이 낸 메모지를 보고 한 건씩 입력해요.<br>
+        &nbsp;&nbsp;· <b>구분</b>: 전시 / 발표 / 전시+발표 / 실패 이야기<br>
+        &nbsp;&nbsp;· <b>제목</b>, <b>한 줄 소개</b><br>
+        &nbsp;&nbsp;· <b>참여 학생 전원</b>: 학번과 이름을 모두 적어요. 예) <b>10305 홍길동, 10412 김철수</b><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;→ 적은 학생 모두에게 문화코인이 지급돼요. 빠뜨리지 마세요!<br>
+        &nbsp;&nbsp;· 전시는 <b>전시 방식</b>(A2 포스터만 / 태블릿 체험 포함)<br>
+        &nbsp;&nbsp;· 발표는 <b>필요한 시간(분)</b></div>
+      <div><b>4.</b> 건수가 많으면 <b>엑셀·한글 표를 복사해 ‘붙여넣기 칸’</b>에 넣으면 한 번에 여러 건이 만들어져요.</div>
+      <div><b>5.</b> 맨 아래 <b>‘제출하기’</b>를 누르면 <b>접수번호</b>가 나와요. 접수번호를 캡처하거나 적어 두세요. (같은 내용을 다시 내면 중복되니 한 번만 제출해요.)</div>
+    </div>
+    <div class="qrs" style="grid-template-columns:128px"><div class="qrbox" data-k="u"><div class="qrimg">QR</div><div class="qrcap">신청서 (선생님용)</div><div class="qrurl"></div></div></div>
+  </div>
+  <div class="muted" style="margin-top:4px">※ 전시 작품 파일(A2 PDF)은 제출 방법을 나중에 따로 안내드려요.</div>
+
+  <h2>④ SHOW ME THE 끼 · 학급 부스 <span class="muted">(학생 대표가 신청)</span></h2>
+  <div class="chk">
+    <div>• <b>SHOW ME THE 끼</b>: 무대에 서고 싶은 팀의 <b>대표 학생 1명</b>이 담임선생님과 상의한 뒤 직접 신청서를 내요. (12/14(월)까지, 팀당 1번)</div>
+    <div>• <b>학급 부스</b>: 학급 회의에서 정한 뒤 <b>반 대표 1명</b>이 담임선생님과 상의해 신청서를 내요.</div>
+    <div>• 담임선생님은 <b>“우리 반 대표가 신청했는지”만 확인</b>해 주세요. 신청 QR은 학생 안내문(notice)에 있어요.</div>
   </div>
 
   <h2>앞으로 일정</h2>
   <table>
-    <tr><td style="width:26%">12/14(월)</td><td>전시·발표 신청 마감</td></tr>
-    <tr><td>12/18(금)</td><td>학급별 문화코인 카드·사용설명서 배부 + 시험 운영</td></tr>
+    <tr><td style="width:26%">12/14(월)</td><td>전시·발표·SHOW ME THE 끼 신청 마감</td></tr>
+    <tr><td>12/18(금)</td><td>학급별 문화코인 카드·사용설명서 배부 + 시험 운영 (이때 기록은 지워져요)</td></tr>
+    <tr><td>12/22(화) ~ 23(수)</td><td>문화 아고라</td></tr>
   </table>
   <p class="muted" style="margin:6px 0 0">문의: 학생안전부 최호섭 / 미래인재부 신지경 &nbsp;·&nbsp; 일정과 내용은 학교 사정에 따라 바뀔 수 있어요.</p>
 </div>
