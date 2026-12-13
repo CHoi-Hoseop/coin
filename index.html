@@ -274,6 +274,9 @@ if (typeof google === 'undefined' || !google.script || !google.script.run) {
   })();
 }
 
+/* 부스 전용 모드: index.html?booth=부스명 으로 열면 그 부스 결제 화면만 쓰고, 운영 PIN 대신 부스 비밀번호로 들어와요 */
+var LOCK = (function () { try { return (new URLSearchParams(location.search).get('booth') || '').trim(); } catch (e) { return ''; } })();
+var pinPlain = '';
 var pin = '', boot = null, mode = '', target = {}, qr = null, facing = 'environment';
 var kpMode = '', kpKind = '', busy = false, lastText = '', lastAt = 0, pendingId = '', kpNo = '', kpTimer = null, undoTx = '', undoTimer = null, seq = 0, actx = null, lastHallId = '', lastAmt = 0;
 
@@ -282,10 +285,11 @@ function show(id) { ['vPin','vMenu','vSetup','vRun','vTest'].forEach(function (v
 function fmt(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
 /* ---------- PIN ---------- */
-function unlock() {
-  if ($('pin').value.trim()) enterFs();   // 전체화면은 사용자가 누른 순간에만 켤 수 있어요
+function unlock(auto) {
+  if (!auto && $('pin').value.trim()) enterFs();   // 전체화면은 사용자가 누른 순간에만 켤 수 있어요
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  pin = $('pin').value.trim();
+  if (LOCK) { boothUnlock(auto); return; }
+  pin = $('pin').value.trim(); pinPlain = pin;
   if (!pin) return;
   $('pinMsg').innerText = '확인 중...';
   google.script.run.withSuccessHandler(function (r) {
@@ -294,7 +298,48 @@ function unlock() {
   }).withFailureHandler(function (e) { $('pinMsg').innerText = '서버 연결 실패: ' + e.message; }).bootstrap(pin);
 }
 
+/* ---------- 부스 전용 로그인 ---------- */
+function boothPwKey() { return 'boothPw|' + LOCK; }
+function boothUnlock(auto) {
+  var pw = auto ? (function () { try { return localStorage.getItem(boothPwKey()) || ''; } catch (e) { return ''; } })() : $('pin').value.trim();
+  if (!pw) return;
+  $('pinMsg').innerText = auto ? '지난번 비밀번호로 접속 중...' : '확인 중...';
+  google.script.run.withSuccessHandler(function (r) {
+    if (!r || !r.ok) {
+      if (auto) { try { localStorage.removeItem(boothPwKey()); } catch (e) {} }
+      $('pinMsg').innerText = (r && r.msg) || '접속하지 못했어요'; pin = ''; return;
+    }
+    try { localStorage.setItem(boothPwKey(), pw); } catch (e) {}
+    pinPlain = pw; pin = 'BOOTH|' + r.lockBooth + '|' + pw;
+    boot = r; $('pinMsg').innerText = ''; $('pin').value = ''; enterBooth();
+  }).withFailureHandler(function (e) { $('pinMsg').innerText = '서버 연결 실패: ' + e.message + '\n와이파이를 확인하고 다시 눌러 주세요.'; }).boothBoot(LOCK, pw);
+}
+function enterBooth() {
+  mode = 'booth'; target = { booth: LOCK, program: '' }; busy = false;
+  $('modeLabel').innerText = '🏪 ' + LOCK;
+  if (!boot.booths.length) { show('vSetup'); $('setupTitle').innerText = '[' + LOCK + '] 부스에 등록된 프로그램이 없어요'; $('setupList').innerHTML = '<div class="small">담당 선생님께 [부스] 시트를 확인해 달라고 말씀해 주세요.</div>'; return; }
+  if (boot.booths.length === 1 && boot.booths[0].program !== '직접입력') target.program = boot.booths[0].program;   // 프로그램이 하나면 미리 골라 둠
+  startRun();
+  if (boot.status && (boot.status.all !== '열림' || boot.status.booth !== '열림')) setTimeout(function () { toast('warn', '지금은 부스 결제가 닫혀 있어요.\n12/23 부스 시간에 열려요.'); }, 600);
+}
+function boothLogout() {
+  try { localStorage.removeItem(boothPwKey()); } catch (e) {}
+  stopCam(); hideBal(); hidePop(); pin = ''; pinPlain = ''; boot = null; show('vPin'); $('modeLabel').innerText = '';
+}
+if (LOCK) {
+  document.title = LOCK + ' · 부스 결제';
+  (function () {
+    var v = $('vPin'); v.querySelector('.hero').innerText = '🏪'; v.querySelector('h1').innerText = LOCK; v.querySelector('p').innerText = '부스 비밀번호를 입력하세요';
+    $('pin').placeholder = '부스 비밀번호'; $('pin').setAttribute('inputmode', 'numeric');
+    var g = document.querySelector('#gate .gs'); if (g) g.innerHTML = '부스 비밀번호를 입력하세요<br>[로그아웃] = 이 태블릿에서 부스 접속 끝내기';
+    var bs = document.querySelectorAll('#gate .gb button'); if (bs[1]) bs[1].innerText = '로그아웃';
+    var t = document.querySelector('#gate .gt'); if (t) t.innerText = '🔒 부스 관리';
+  })();
+  setTimeout(function () { unlock(true); }, 300);   // 튕겨서 다시 열렸을 때: 저장된 비밀번호로 바로 접속
+}
+
 function showMenu() {
+  if (LOCK) { if (boot) enterBooth(); else show('vPin'); return; }
   show('vMenu'); $('modeLabel').innerText = '';
   var st = boot.status, off = (st.all !== '열림');
   function setBtn(id, flag) {
@@ -564,7 +609,7 @@ document.querySelector('header').addEventListener('click', function () {
 function openGate() { $('gate').hidden = false; $('gpin').value = ''; $('gmsg').innerText = ''; setTimeout(function () { $('gpin').focus(); }, 50); clearTimeout(gateT); gateT = setTimeout(closeGate, 25000); }
 function closeGate() { clearTimeout(gateT); $('gate').hidden = true; $('gpin').value = ''; }
 function gateOk(leaveFs) {
-  if ($('gpin').value.trim() === pin) { closeGate(); if (leaveFs === true) exitFs(); goHome(); }
+  if ($('gpin').value.trim() === pinPlain) { closeGate(); if (leaveFs === true) exitFs(); if (LOCK && leaveFs !== true) boothLogout(); else goHome(); }
   else { $('gmsg').innerText = 'PIN이 달라요'; $('gpin').value = ''; }
 }
 
