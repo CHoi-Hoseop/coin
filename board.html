@@ -175,6 +175,41 @@
   #ctl select { flex: 1; min-width: 0; } #ctl .k { color: #9d93c9; font-size: 12px; line-height: 1.5; } #ctl label { color: #cfc6ee; font-size: 13px; }
   #conn { position: fixed; left: 10px; bottom: 8px; z-index: 30; font-size: 14px; color: #ff8aa8; }
   #toast { position: fixed; left: 50%; top: 3vh; transform: translateX(-50%); z-index: 60; background: #14102a; border: 1px solid #ff2d6f; padding: 10px 20px; border-radius: 12px; font-size: 18px; display: none; }
+
+  /* ----- 🎵 가사 모드 (노래 공연: 뒤에 가사·영상, 위에 후원·응원) ----- */
+  #lyr, #lyText { display: none; }
+  body.lyr[data-mode=stage] #lyr { display: block; position: fixed; inset: 0; z-index: 11; background: #000; }
+  body.lyr[data-mode=stage] #app { visibility: hidden; }
+  body.lyr.green[data-mode=stage] #lyr { background: #00ff00; }
+  #lyBg { position: absolute; inset: 0; }
+  #lyBg iframe, #lyBg video, #lyBg img { width: 100%; height: 100%; border: 0; object-fit: contain; pointer-events: none; display: block; }
+  body.lyr[data-mode=stage] #lyText { display: block; position: fixed; left: 5vw; right: 5vw; bottom: 12vh; z-index: 15; text-align: center; pointer-events: none; }
+  body.lyr.mid[data-mode=stage] #lyText { bottom: auto; top: 50%; transform: translateY(-50%); }
+  #lyText.off { opacity: 0 !important; }
+  .lyNow { font-size: clamp(30px, 9vh, 140px); font-weight: 900; line-height: 1.22; color: #fff; word-break: keep-all; overflow-wrap: anywhere;
+    text-shadow: 0 0 .12em #000, 0 .05em .05em #000, 0 0 .5em rgba(0,0,0,.95), 0 0 1em rgba(0,0,0,.7); transition: opacity .2s; }
+  .lyNow.in { animation: lyIn .35s ease-out; } @keyframes lyIn { from { opacity: 0; transform: translateY(2vh); } }
+  .lyNow.gap { color: #ffd54a; font-size: clamp(24px, 6vh, 90px); }
+  .lyNext { font-size: clamp(18px, 5vh, 76px); font-weight: 800; color: rgba(255,255,255,.62); margin-top: 1.6vh; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 0 .4em #000, 0 0 .8em #000; min-height: 1.2em; }
+  #lyBar { position: absolute; left: 2vw; top: 2vh; display: flex; align-items: center; gap: 1.4vw; padding: 1vh 1.6vw; border-radius: 99px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.25); font-size: clamp(16px, 3.4vh, 44px); font-weight: 900; z-index: 2; }
+  #lyBar b { color: #fff; } #lyTot { color: var(--gold); font-variant-numeric: tabular-nums; } #lyPos { color: #b9aedb; font-size: .55em; font-weight: 700; }
+  body.lyr.nobar #lyBar { display: none; }
+  body.ytctl #lyBg iframe { pointer-events: auto; } body.ytctl #lyText, body.ytctl #msgFly { display: none !important; }
+  #ytMsg { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 46; max-width: 80vw; padding: 3vh 3vw; border-radius: 2vh; background: rgba(20,16,42,.96); border: 2px solid #ff2d6f; font-size: clamp(16px, 3vh, 34px); font-weight: 800; text-align: center; line-height: 1.5; display: none; }
+  /* 가사 모드에서는 후원 팝업을 오른쪽 위에 작게, 응원 메시지는 양옆으로, 번쩍임은 끔 */
+  body.lyr[data-mode=stage] #pop { align-items: flex-start; justify-content: flex-end; padding: 2vh 2vw 0 0; }
+  body.lyr[data-mode=stage] .pop { zoom: .42; }
+  body.lyr[data-mode=stage] #flash, body.lyr[data-mode=stage] #cheerBanner { display: none !important; }
+  body.lyr[data-mode=stage] .fm { max-width: 24vw; font-size: clamp(14px, 2.6vh, 32px); opacity: .92; }
+  body.lyr[data-mode=stage] #qrMini { transform: scale(.7); transform-origin: bottom right; right: 1.5vw; bottom: 1.5vh; }
+  /* 가사 편집 창 */
+  #lyEd { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; }
+  #lyEd .bx { width: min(760px, 94vw); max-height: 94vh; overflow: auto; background: #14102a; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 16px 18px; color: #fff; font-size: 15px; }
+  #lyEd h3 { margin: 0 0 10px; font-size: 20px; } #lyEd textarea { width: 100%; height: 38vh; font-size: 16px; line-height: 1.5; background: #0b0918; color: #fff; border: 1px solid #5b4fa8; border-radius: 10px; padding: 10px; }
+  #lyEd select, #lyEd input[type=text] { font-size: 15px; padding: 7px 9px; border-radius: 8px; border: 1px solid #5b4fa8; background: #0b0918; color: #fff; }
+  #lyEd .r { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 9px 0; } #lyEd label { color: #e3dcff; }
+  #lyEd button { font-size: 15px; padding: 9px 14px; border: 0; border-radius: 9px; background: #2f2866; color: #fff; font-weight: 800; cursor: pointer; }
+  #lyEd button.go { background: linear-gradient(90deg, var(--vio), var(--hot)); } #lyEd .k { color: #a99fd6; font-size: 13px; line-height: 1.6; }
 </style>
 </head>
 <body data-mode="stage">
@@ -215,6 +250,24 @@
 <div id="conn"></div>
 <div id="toast"></div>
 
+<div id="lyr"><div id="lyBg"></div><div id="lyBar"><b id="lyTeam"></b><span id="lyTot"></span><span id="lyPos"></span></div></div>
+<div id="lyText"><div class="lyNow" id="lyNow"></div><div class="lyNext" id="lyNext"></div></div>
+<div id="ytMsg" onclick="this.style.display='none'"></div>
+<div id="lyEd" hidden><div class="bx">
+  <h3>🎵 가사·배경 넣기</h3>
+  <div class="r"><label>팀</label><select id="lyTeamSel" onchange="lyEdLoad(this.value)"></select></div>
+  <textarea id="lyTa" placeholder="가사를 붙여 넣으세요.&#10;· 한 줄 = 화면에 나오는 한 줄 (넘길 때마다 다음 줄)&#10;· 빈 줄 = 간주(♪) 화면&#10;&#10;예)&#10;첫 번째 줄 가사&#10;두 번째 줄 가사&#10;&#10;후렴 첫 줄"></textarea>
+  <div class="r"><label>배경</label>
+    <select id="lyBgSel" onchange="lyEdBg()"><option value="none">검은 화면 (가사만)</option><option value="yt">유튜브 영상 링크 (가사 영상·MR 등)</option><option value="file">내 컴퓨터 영상·사진 파일</option><option value="green">초록 화면 (OBS 크로마키용)</option></select>
+    <input type="text" id="lyUrl" placeholder="https://youtu.be/..." style="flex:1;min-width:220px" hidden>
+    <input type="file" id="lyFile" accept="video/*,image/*" hidden>
+  </div>
+  <div class="r"><label>가사 위치</label><select id="lyPosSel"><option value="bottom">화면 아래</option><option value="mid">화면 가운데</option></select>
+    <label><input type="checkbox" id="lyBarChk" checked> 왼쪽 위에 팀 이름·후원 합계 보이기</label></div>
+  <div class="k">· 영상이 가사를 보여 주면(가사 영상) 가사 칸은 비워 두세요. 영상 위에 후원·응원만 떠요.<br>· 가사·링크는 이 노트북 브라우저에 저장돼요. 영상 파일은 새로고침하면 다시 골라야 해요.<br>· 유튜브에서 '퍼가기 금지' 영상은 재생되지 않아요. 미리 눌러 확인하세요.</div>
+  <div class="r" style="justify-content:flex-end"><button onclick="lyEdClose()">닫기</button><button onclick="lyEdSave(false)">저장</button><button class="go" onclick="lyEdSave(true)">저장하고 가사 모드 시작</button></div>
+</div></div>
+
 <div id="ctl">
   <button id="ctlX" onclick="hideCtl()" title="조작판 닫기 (H)">✕ 닫기</button>
   <div id="ctlSuper">
@@ -226,9 +279,11 @@
     <div class="r"><button class="go" onclick="startStageAward()">🏆 단상 시상 (P)</button><button class="go" onclick="startSpecial()">🎖 개인·부스상 (B)</button></div>
     <div class="r"><button onclick="snap('manual',true)">📸 지금 캡처</button><button id="btnShot" onclick="toggleShot()">📸 자동 캡처 켜짐</button></div>
     <div class="r"><button onclick="showQr(0)">📱 후원 QR 크게 (Q)</button><button onclick="newKey()">🔑 QR 재발급</button></div>
+    <div class="r"><button class="go" onclick="ytQuick()">▶ 유튜브 링크 바로 틀기 (Y)</button><button id="btnYtCtl" onclick="ytCtl()">🖱 영상 직접 만지기 (M)</button></div>
+    <div class="r"><button id="btnLyr" onclick="lyToggle()">🎵 가사·영상 모드 (L)</button><button onclick="lyEdOpen()">✏️ 가사·배경 넣기 (E)</button><button onclick="lyStep(-1)">▲ 이전 줄</button><button onclick="lyStep(1)">▼ 다음 줄</button><button onclick="lyPlay()">⏯ 영상 (V)</button></div>
   </div>
   <div class="r"><button id="btnSnd" onclick="toggleSound()">🔊 효과음 끄기</button><button id="btnLive" onclick="toggleLive()">🔕 공연 중 소리 꺼짐</button><button id="btnMsg" onclick="toggleMsg()">💌 응원 메시지 켜짐</button><button onclick="clearMsgs()">🧹 화면 메시지 지우기</button><button onclick="toggleFull()">⛶ 전체화면</button><button onclick="testFx()">✨ 팝업 시험</button></div>
-  <div class="k" id="ctlKeys">단축키 · ←/→ 팀 바꾸기 · Q 후원 QR · 1 팀 집중 · 2 전체 순위 · <b>스페이스 = 마감 카운트다운 시작</b>(이후 집계 → 우승 → 전체 결과는 자동) · P 단상 시상(우수상·관객상·대상) · B 개인·부스상 · Esc 처음으로 · S 소리 · H 조작판 닫기/열기 · F 전체화면<br>🔕 공연 중에는 소리가 나지 않고, 마감 카운트다운부터 결과 발표까지만 소리가 납니다.</div>
+  <div class="k" id="ctlKeys">단축키 · ←/→ 팀 바꾸기 · Q 후원 QR · 1 팀 집중 · 2 전체 순위 · <b>스페이스 = 마감 카운트다운 시작</b>(이후 집계 → 우승 → 전체 결과는 자동) · P 단상 시상(우수상·관객상·대상) · B 개인·부스상 · Esc 처음으로 · <b>L 가사 모드</b>(↓·스페이스 다음 줄 · ↑ 이전 줄 · V 영상 · G 가사 숨김) · E 가사 넣기 · S 소리 · H 조작판 닫기/열기 · F 전체화면<br>🔕 공연 중에는 소리가 나지 않고, 마감 카운트다운부터 결과 발표까지만 소리가 납니다.</div>
 </div>
 
 <script>
@@ -318,7 +373,7 @@ function pumpMsgs() {
 }
 function flyMsg(m) {
   var box = $('msgFly'), el = document.createElement('div'), dur = 9 + Math.random() * 2.5, lv = heatLevel();
-  el.className = 'fm' + (lv ? ' lv' + lv : ''); el.style.left = (4 + Math.random() * 42) + 'vw'; el.style.setProperty('--dur', dur + 's'); el.style.setProperty('--sw', (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 3) + 'vw');
+  el.className = 'fm' + (lv ? ' lv' + lv : ''); el.style.left = (lyOn() ? (Math.random() < .5 ? 1 + Math.random() * 5 : 72 + Math.random() * 3) : (4 + Math.random() * 42)) + 'vw'; el.style.setProperty('--dur', dur + 's'); el.style.setProperty('--sw', (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 3) + 'vw');
   el.title = '클릭하면 이 메시지를 숨깁니다';
   var h = document.createElement('span'); h.className = 'h'; h.textContent = '💖';
   var t = document.createElement('span'); t.className = 't'; t.textContent = m.text;
@@ -434,6 +489,7 @@ function tween(el, from, to, f, dur) {
 /* ================= 모드 전환 / 조작 ================= */
 function setMode(m) {
   if (m === 'stage' && VIEW === 'work') return;
+  if (m !== 'stage' && typeof lyOn === 'function' && lyOn()) lyToggle(false);
   clearTimers(); aw = null; finale = 0; document.body.classList.remove('hidevals'); $('cd').classList.remove('on'); $('win').classList.remove('on'); $('hint').style.display = 'none';
   mode = m; document.body.dataset.mode = m;
   $('mStage').classList.toggle('on', m === 'stage'); $('mAll').classList.toggle('on', m === 'all');
@@ -456,7 +512,7 @@ function pickTeam(no) {
   $('feed').innerHTML = ''; feedQuiet = true; seenSyncAll();
   if (mode !== 'stage') setMode('stage'); else render();
   fanfareMini();
-  if (VIEW !== 'work') { setStageSrv(stageNo); showQr(12); }
+  if (VIEW !== 'work') { setStageSrv(stageNo); if (lyOn()) lyLoad(); else showQr(12); }
 }
 function stepTeam(d) {
   var l = teamsByNo(); if (!l.length) return;
@@ -578,7 +634,8 @@ function runQueue() {
   p.querySelector('.to').innerText = (VIEW === 'work' ? '👏 ' : '→ ') + (d.tname || nameOf(d.team));
   $('pop').innerHTML = ''; $('pop').appendChild(p);
   // 효과
-  var cx = innerWidth / 2, cy = innerHeight / 2;
+  var cx = innerWidth / 2, cy = innerHeight / 2, ly = (typeof lyOn === 'function' && lyOn());
+  if (ly) { cx = innerWidth * .86; cy = innerHeight * .12; fxRain = function () {}; } else fxRain = fxRain0;   // 가사 모드: 효과는 오른쪽 위에서만, 동전 비는 끔
   if (tr === 1) { fxBurst('coin', 16, cx, cy, .8); }
   if (tr === 2) { fxBurst('coin', 40, cx, cy, 1); fxBurst('spark', 20, cx, cy, 1); }
   if (tr === 3) { fxBurst('coin', 70, cx, cy, 1.2); fxBurst('confetti', 70, cx, cy, 1.2); flash(); shake(); fxRain(1.8); }
@@ -615,6 +672,7 @@ function fxHearts(n, x, y, power) {
   for (var i = 0; i < n; i++) { var a = Math.random() * Math.PI * 2, sp = (2 + Math.random() * 9) * power * K; parts.push({ k: 'heart', x: x * K, y: y * K, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4 * K * power, g: .1 * K, life: 0, max: 70 + Math.random() * 50, s: (22 + Math.random() * 26) * K, r: 0, vr: 0, c: E[(Math.random() * E.length) | 0] }); }
   loop();
 }
+var fxRain0 = fxRain;
 function fxRain(sec) { // 위에서 동전이 쏟아짐
   var K = cv.width / innerWidth, end = performance.now() + sec * 1000;
   (function drop() { for (var i = 0; i < 3; i++) parts.push({ k: 'coin', x: Math.random() * cv.width, y: -20 * K, vx: (Math.random() - .5) * 2 * K, vy: (3 + Math.random() * 4) * K, g: .12 * K, life: 0, max: 200, s: (16 + Math.random() * 14) * K, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: '#ffd54a' }); if (performance.now() < end) setTimeout(drop, 40); })(); loop();
@@ -679,7 +737,20 @@ function hideCtl() { document.body.classList.remove('showctl'); clearTimeout(ctl
 addEventListener('mousemove', function () { if (!$('login').hidden || Date.now() < ctlOff) return; showCtl(4000); });
 addEventListener('keydown', function (e) {
   if (!$('login').hidden) return;
-  var k = e.key; if (e.target && /INPUT|SELECT/.test(e.target.tagName) && k !== 'Escape') return;
+  var k = e.key; if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && k !== 'Escape') return;
+  if (!$('lyEd').hidden) { if (k === 'Escape') lyEdClose(); return; }
+  if (VIEW !== 'work' && (k === 'l' || k === 'L')) { lyToggle(); return; }
+  if (VIEW !== 'work' && (k === 'e' || k === 'E')) { lyEdOpen(); return; }
+  if (VIEW !== 'work' && (k === 'y' || k === 'Y')) { ytQuick(); return; }
+  if (lyOn()) {   // 가사 모드: ↓·스페이스·PageDown(프레젠터 리모컨) = 다음 줄, ↑·PageUp = 이전 줄
+    if (k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); lyStep(1); return; }
+    if (k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); lyStep(-1); return; }
+    if (k === 'Home') { lyGo(0); return; }
+    if (k === 'v' || k === 'V') { lyPlay(); return; }
+    if (k === 'm' || k === 'M') { ytCtl(); return; }
+    if (k === 'g' || k === 'G') { $('lyText').classList.toggle('off'); return; }
+    if (k === 'Escape') { lyToggle(false); return; }
+  }
   if (k === 'f' || k === 'F') toggleFull();
   else if (k === 's' || k === 'S') toggleSound();
   else if (k === 'h' || k === 'H') { if (document.body.classList.contains('showctl')) hideCtl(); else { ctlOff = 0; showCtl(6000); } return; }
@@ -836,6 +907,112 @@ function startBeat() { function b() { api('ping', [VIEW === 'work' ? '작품전�
 document.addEventListener('click', function (e) { if (e.target.tagName === 'BUTTON') e.target.blur(); });
 try { var sp = sessionStorage.getItem('boardPin'); if (sp) { $('pin').value = sp; } } catch (e) {}
 document.body.dataset.mode = mode; $('mStage').classList.toggle('on', mode === 'stage');
+/* ================= 🎵 가사 모드 =================
+   노래 공연 때: 뒤에는 가사(또는 유튜브·영상 파일), 위에는 팀 이름·후원 합계·후원 팝업(작게)·응원 메시지(양옆).
+   L 가사 모드 켜기/끄기 · E 가사 넣기 · ↓/스페이스/PageDown 다음 줄 · ↑/PageUp 이전 줄 · Home 처음 · V 영상 재생/멈춤 · G 가사 잠깐 숨기기 · Esc 끄기 */
+var lyLines = [], lyIdx = 0, lyFiles = {}, lyCur = null;
+function lyOn() { return document.body.classList.contains('lyr') && document.body.dataset.mode === 'stage'; }
+function lyKey(no) { return 'lyr2|' + no; }
+function lyGet(no) { try { return JSON.parse(localStorage.getItem(lyKey(no)) || 'null') || { text: '', bg: 'none', url: '', pos: 'bottom', bar: true }; } catch (e) { return { text: '', bg: 'none', url: '', pos: 'bottom', bar: true }; } }
+function lyPut(no, o) { try { localStorage.setItem(lyKey(no), JSON.stringify(o)); } catch (e) { toast('⚠ 저장하지 못했어요 (브라우저 저장 공간)'); } }
+function lyParse(t) {
+  var out = [], blank = false;
+  String(t || '').split(/\r?\n/).forEach(function (l) { l = l.trim(); if (!l) { if (out.length && !blank) out.push(''); blank = true; } else { out.push(l); blank = false; } });
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out;
+}
+function ytId(u) { var m = /(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/.exec(String(u || '')); return m ? m[1] : ''; }
+function lyToggle(on) {
+  if (VIEW === 'work') return;
+  if (on === undefined) on = !lyOn();
+  if (on) { if (mode !== 'stage') setMode('stage'); hideQr(); document.body.classList.add('lyr'); lyLoad(); toast('🎵 가사 모드 · ↓/스페이스 다음 줄 · ↑ 이전 줄 · V 영상 · L 끄기'); }
+  else { document.body.classList.remove('lyr', 'green', 'mid', 'nobar'); $('lyBg').innerHTML = ''; lyCur = null; }
+  $('btnLyr').classList.toggle('on', on);
+}
+function lyLoad() {   // 지금 팀(stageNo)의 가사·배경을 불러옴
+  var o = lyGet(stageNo); lyCur = o; lyLines = lyParse(o.text); lyIdx = 0;
+  var b = document.body; b.classList.toggle('green', o.bg === 'green'); b.classList.toggle('mid', o.pos === 'mid'); b.classList.toggle('nobar', o.bar === false);
+  var bg = $('lyBg'); bg.innerHTML = '';
+  if (o.bg === 'yt' && ytId(o.url)) {
+    var f = document.createElement('iframe'); f.id = 'lyYt'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+    f.src = 'https://www.youtube.com/embed/' + ytId(o.url) + '?enablejsapi=1&rel=0&modestbranding=1&playsinline=1&controls=1&iv_load_policy=3' + (/^https?:/.test(location.origin) ? '&origin=' + encodeURIComponent(location.origin) : '');
+    f.onload = function () { ytListen(f); }; bg.appendChild(f); lyPlaying = false; ytState = -9;
+  } else if (o.bg === 'file' && lyFiles[stageNo]) {
+    var fl = lyFiles[stageNo];
+    var el = document.createElement(fl.video ? 'video' : 'img'); el.src = fl.url; if (fl.video) { el.id = 'lyVid'; el.playsInline = true; el.preload = 'auto'; }
+    bg.appendChild(el); lyPlaying = false;
+  } else if (o.bg === 'file') toast('⚠ 이 팀의 영상 파일을 다시 골라 주세요 (E → 파일 선택)');
+  lyShow(false); lyBarUpd();
+}
+function lyShow(anim) {
+  var now = $('lyNow'), nx = $('lyNext');
+  if (!lyLines.length) { now.textContent = ''; nx.textContent = ''; $('lyPos').textContent = ''; return; }
+  var cur = lyLines[lyIdx], nxt = lyLines[lyIdx + 1];
+  now.textContent = cur === '' ? '♪ ♪ ♪' : cur; now.classList.toggle('gap', cur === '');
+  nx.textContent = nxt === undefined ? '' : (nxt === '' ? '' : nxt);
+  if (anim) { now.classList.remove('in'); void now.offsetWidth; now.classList.add('in'); }
+  $('lyPos').textContent = (lyIdx + 1) + '/' + lyLines.length;
+}
+function lyStep(d) { if (!lyOn()) { lyToggle(true); return; } if (!lyLines.length) return; lyGo(Math.max(0, Math.min(lyLines.length - 1, lyIdx + d))); }
+function lyGo(i) { lyIdx = i; lyShow(true); }
+function lyBarUpd() { if (!lyOn() || !data) return; $('lyTeam').textContent = '🎤 ' + nameOf(stageNo); $('lyTot').textContent = '💰 ' + fmt(stageShown) + 'C'; }
+setInterval(lyBarUpd, 400);
+var lyPlaying = false;
+function lyPlay() {   // 배경 영상 재생/멈춤 (유튜브는 화면을 눌러도 멈추지 않게 막아 두었어요 → V 키나 이 버튼으로)
+  if (!lyOn()) { lyToggle(true); return; }
+  var v = $('lyVid'), y = $('lyYt');
+  if (v) { if (v.paused) v.play().catch(function () {}); else v.pause(); return; }
+  if (y) { var play = !(ytState === 1 || ytState === 3); lyPlaying = play; ytState = play ? 3 : 2; try { y.contentWindow.postMessage(JSON.stringify({ event: 'command', func: play ? 'playVideo' : 'pauseVideo', args: [] }), '*'); } catch (e) {} return; }
+  toast('배경 영상이 없어요 (E → 배경 선택)');
+}
+// 가사 편집 창
+function lyEdOpen() {
+  if (VIEW === 'work' || !data) return;
+  var sel = $('lyTeamSel'); sel.innerHTML = '';
+  teamsByNo().forEach(function (t) { var o = document.createElement('option'); o.value = t.no; o.textContent = t.no + '. ' + t.name + (lyGet(t.no).text || lyGet(t.no).bg !== 'none' ? '  ✔' : ''); sel.appendChild(o); });
+  sel.value = stageNo; lyEdLoad(stageNo); $('lyEd').hidden = false; setTimeout(function () { $('lyTa').focus(); }, 50);
+}
+function lyEdLoad(no) { var o = lyGet(no); $('lyTa').value = o.text || ''; $('lyBgSel').value = o.bg || 'none'; $('lyUrl').value = o.url || ''; $('lyPosSel').value = o.pos || 'bottom'; $('lyBarChk').checked = o.bar !== false; $('lyFile').value = ''; lyEdBg(); }
+function lyEdBg() { var v = $('lyBgSel').value; $('lyUrl').hidden = v !== 'yt'; $('lyFile').hidden = v !== 'file'; }
+function lyEdClose() { $('lyEd').hidden = true; }
+function lyEdSave(go) {
+  var no = $('lyTeamSel').value, bg = $('lyBgSel').value, url = $('lyUrl').value.trim();
+  if (bg === 'yt' && !ytId(url)) { toast('⚠ 유튜브 링크를 확인해 주세요'); return; }
+  var f = $('lyFile').files && $('lyFile').files[0];
+  if (bg === 'file' && f) { if (lyFiles[no]) try { URL.revokeObjectURL(lyFiles[no].url); } catch (e) {} lyFiles[no] = { url: URL.createObjectURL(f), video: /^video\//.test(f.type) }; }
+  if (bg === 'file' && !lyFiles[no]) { toast('⚠ 영상·사진 파일을 골라 주세요'); return; }
+  lyPut(no, { text: $('lyTa').value, bg: bg, url: url, pos: $('lyPosSel').value, bar: $('lyBarChk').checked });
+  lyEdClose(); toast('저장했어요: ' + nameOf(no));
+  if (go) { if (String(no) !== String(stageNo)) { $('teamSel').value = no; pickTeam(no); } lyToggle(true); }
+  else if (lyOn() && String(no) === String(stageNo)) lyLoad();
+}
+/* ---------- 유튜브: 링크만 붙여 넣으면 바로 틀기 · 재생 막힌 영상 알려 주기 ---------- */
+var ytState = -9;
+function ytQuick() {
+  if (VIEW === 'work' || !data) return;
+  var o = lyGet(stageNo), u = prompt('[' + nameOf(stageNo) + '] 팀이 틀 유튜브 주소를 붙여 넣으세요\n(유튜브에서 영상 → 공유 → 복사. 노래방·가사 영상이면 가사를 칠 필요 없어요)', o.bg === 'yt' ? o.url : '');
+  if (u === null) return;
+  if (!ytId(u)) { toast('⚠ 유튜브 주소가 아니에요. 다시 확인해 주세요'); return; }
+  o.bg = 'yt'; o.url = u.trim(); lyPut(stageNo, o);
+  if (lyOn()) lyLoad(); else lyToggle(true);
+  setTimeout(function () { if (ytState !== 1) lyPlay(); }, 2500);   // 불러온 뒤 자동 재생 시도
+}
+function ytListen(f) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'lyYt' }), '*'); } catch (e) {} }
+addEventListener('message', function (e) {
+  if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/.test(String(e.origin))) return;
+  var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+  if (!d) return;
+  if (d.event === 'onStateChange') { ytState = Number(d.info); lyPlaying = ytState === 1 || ytState === 3; }
+  if (d.event === 'infoDelivery' && d.info && typeof d.info.playerState === 'number') { ytState = d.info.playerState; lyPlaying = ytState === 1 || ytState === 3; }
+  if (d.event === 'onError') {
+    var why = (d.info === 101 || d.info === 150 || d.info === 153) ? '이 영상은 주인이 <b>다른 화면에서 재생을 막아 둔 영상</b>이에요.<br>같은 노래의 다른 영상(가사 영상·MR·노래방)을 찾아 Y 키로 다시 넣어 주세요.' : '영상을 불러오지 못했어요 (오류 ' + d.info + ').<br>주소를 확인하거나 다른 영상을 넣어 주세요.';
+    var m = $('ytMsg'); m.innerHTML = '⚠ ' + why + '<br><small style="color:#b9aedb">(이 창을 누르면 닫혀요)</small>'; m.style.display = 'block';
+  }
+});
+function ytCtl() {   // 광고 건너뛰기·되감기·음량을 마우스로 직접 만질 때. 다 하면 화면 빈 곳이나 조작판을 한 번 누르고 M
+  var on = !document.body.classList.contains('ytctl'); document.body.classList.toggle('ytctl', on); $('btnYtCtl').classList.toggle('on', on);
+  toast(on ? '🖱 영상을 마우스로 조작할 수 있어요 (가사·메시지 잠깐 숨김)\n끝나면 조작판의 [영상 직접 만지기]를 다시 눌러 주세요' : '영상 조작 끝 · 키보드 단축키가 다시 작동해요');
+}
 </script>
 </body>
 </html>
