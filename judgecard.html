@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심사 선생님 안내 카드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif; color: #1a1d2e; background: #fff; }
+  .bar { padding: 10px 14px; background: #eef0ff; font-size: 14px; } .bar button { font: inherit; font-weight: 800; padding: 6px 14px; border-radius: 8px; border: 0; background: #4b3df2; color: #fff; cursor: pointer; }
+  .card { width: 186mm; margin: 8mm auto; border: 2px solid #4b3df2; border-radius: 14px; padding: 9mm 10mm; page-break-inside: avoid; }
+  h1 { margin: 0; font-size: 24px; color: #4b3df2; } .sub { margin-top: 2px; color: #555a75; font-size: 14px; }
+  .row { display: flex; gap: 10mm; margin-top: 7mm; align-items: center; }
+  #qr { width: 48mm; height: 48mm; display: flex; align-items: center; justify-content: center; border: 1px solid #cfd3ea; border-radius: 8px; flex: none; font-size: 12px; color: #777; text-align: center; }
+  #qr img, #qr canvas { max-width: 100%; }
+  ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.75; }
+  .code { margin-top: 6mm; font-size: 17px; font-weight: 800; } .code span { display: inline-block; min-width: 40mm; border-bottom: 2px solid #1a1d2e; }
+  .tbl { margin-top: 6mm; border-collapse: collapse; width: 100%; font-size: 14px; } .tbl th, .tbl td { border: 1px solid #cfd3ea; padding: 6px 8px; text-align: center; } .tbl th { background: #eef0ff; }
+  .note { margin-top: 5mm; font-size: 12.5px; color: #555a75; line-height: 1.6; }
+  .url { font-size: 12px; color: #555a75; word-break: break-all; margin-top: 4px; }
+  @media print { .bar { display: none; } .card { margin: 0 auto; } }
+</style>
+</head>
+<body>
+<div class="bar">SHOW ME THE 끼 심사 선생님께 나눠 드리는 안내 카드입니다. <button onclick="print()">🖨 인쇄</button> · 접속 코드는 인쇄 후 직접 적어 주세요.</div>
+<div class="card">
+  <h1>🎤 SHOW ME THE 끼 심사 안내</h1>
+  <div class="sub">문화 아고라 · 12/23(수) 오후 · 강당 · 심사 선생님 전용</div>
+  <div class="row">
+    <div id="qr">QR을 불러오는 중…<br>(인터넷 연결 필요)</div>
+    <ol>
+      <li>휴대폰 카메라로 왼쪽 QR을 찍어 심사 페이지를 엽니다.</li>
+      <li><b>접속 코드</b>와 <b>선생님 이름</b>을 넣고 들어갑니다.</li>
+      <li>공연이 끝나면 그 팀을 눌러 <b>항목별 1~5점</b>을 고르고 [점수 제출]을 누릅니다.</li>
+      <li>잘못 눌렀다면 같은 팀을 다시 눌러 고쳐 제출하면 됩니다.</li>
+    </ol>
+  </div>
+  <div class="code">접속 코드: <span>&nbsp;</span></div>
+  <div class="url" id="url"></div>
+  <table class="tbl">
+    <tr><th>평가 항목</th><th>예술성</th><th>창의성</th><th>무대매너 및 단결성</th><th>호응도</th><th>합계</th></tr>
+    <tr><th>점수</th><td>5점</td><td>5점</td><td>5점</td><td>5점</td><td><b>20점 만점</b></td></tr>
+  </table>
+  <div class="note">• 모든 선생님의 점수를 팀별로 합산해 대상·우수상을 정합니다. 공연이 끝나면 되도록 바로 제출해 주세요.<br>
+  • 선생님마다 <b>서로 다른 이름</b>으로 들어가야 점수가 섞이지 않습니다. 한 팀도 빠뜨리지 않고 채점해 주시면 가장 공정합니다.<br>
+  • 이 QR과 코드는 학생에게 보이지 않게 해 주세요.</div>
+</div>
+<script>
+var JUDGE_URL = 'https://choi-hoseop.github.io/coin/judge.html';
+document.getElementById('url').innerText = '주소: ' + JUDGE_URL;
+(function draw() {
+  if (!window.QRCode) { return setTimeout(draw, 300); }
+  var d = document.getElementById('qr'); d.innerHTML = '';
+  new QRCode(d, { text: JUDGE_URL, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M });
+})();
+</script>
+</body>
+</html>
