@@ -1067,15 +1067,15 @@ function pipOpen() {
 var pipLayout = (function () { try { return localStorage.getItem('pipLayout') || 'strip'; } catch (e) { return 'strip'; } })();
 function pipSize() {
   var W = screen.availWidth || 1920, H = screen.availHeight || 1080;
-  return pipLayout === 'strip' ? { width: W, height: Math.round(H / 5) } : { width: 760, height: 210 };
+  return pipLayout === 'strip' ? { width: Math.floor(W * .8), height: Math.round(H / 5) } : { width: 760, height: 210 };   // 크롬은 떠 있는 창을 화면의 80%까지만 허용
 }
-// ↔ 띠가 지금 놓인 화면(모니터·프로젝터)의 가로 길이를 재서 끝에서 끝까지 늘림 (띠를 누르거나 F 키 — 크롬은 사용자가 누를 때만 창 크기를 바꿀 수 있어요)
+// ↔ 띠가 지금 놓인 화면(모니터·프로젝터)의 가로 길이를 재서 크롬이 허용하는 최대(화면의 80%)까지 늘림 (띠를 누르거나 F 키 — 크롬은 사용자가 누를 때만 창 크기를 바꿀 수 있어요)
 function pipFill() {
   if (!pipWin) return;
-  var sc = pipWin.screen, W = sc.availWidth || screen.availWidth, H = pipLayout === 'strip' ? Math.round((sc.availHeight || screen.availHeight) / 5) : pipWin.outerHeight;
+  var sc = pipWin.screen, W = Math.floor((sc.availWidth || screen.availWidth) * .8), H = pipLayout === 'strip' ? Math.round((sc.availHeight || screen.availHeight) / 5) : pipWin.outerHeight;
   try { pipWin.resizeTo(W, H); } catch (e) {}
   pipWin.setTimeout(function () {
-    if (pipWin && pipWin.outerWidth < W - 40) toast('⚠ 크롬이 띠를 ' + pipWin.outerWidth + 'px까지만 늘려 줬어요 (화면 ' + W + 'px).\n띠의 오른쪽 끝을 마우스로 끌어 늘려 주세요.');
+    if (pipWin && pipWin.outerWidth < W - 40) toast('⚠ 크롬이 띠를 ' + pipWin.outerWidth + 'px까지만 늘려 줬어요.\n띠의 오른쪽 끝을 마우스로 끌어 늘려 주세요.');
   }, 400);
 }
 function pipSwap() {
@@ -1127,7 +1127,7 @@ function pipBuild(w) {
     + '</style>';
   d.body.className = pipLayout === 'strip' ? 'strip' : '';
   d.body.innerHTML = '<canvas id="bgc"></canvas><div id="dim"></div><video id="bgv" muted playsinline></video><div id="L"><div id="tm"></div><div id="tt"></div></div><div id="ms"></div><div id="Q"></div><div id="P"></div>'
-    + '<div id="K"><button data-k="-1">◀ 팀</button><button data-k="1">팀 ▶</button><button data-k="q">QR 보이기/숨기기</button><button data-k="f">↔ 가로 꽉 채우기 (F)</button><button data-k="s">띠 ↔ 네모</button><button data-k="v" id="Vb">🎨 영상 비치게</button><button data-k="d" id="Db"></button></div>'
+    + '<div id="K"><button data-k="-1">◀ 팀</button><button data-k="1">팀 ▶</button><button data-k="q">QR 보이기/숨기기</button><button data-k="f">↔ 최대로 늘리기 (F)</button><button data-k="s">띠 ↔ 네모</button><button data-k="v" id="Vb">🎨 영상 비치게</button><button data-k="d" id="Db"></button></div>'
     + '<button id="Y" data-k="y" style="position:fixed;right:1vw;top:1vh;font-size:13px;padding:5px 10px;border:0;border-radius:7px;background:#ff2d6f;color:#fff;font-weight:800;cursor:pointer;display:none">▶ 유튜브 열기</button>';
   Array.prototype.forEach.call(d.querySelectorAll('#K button, #Y'), function (b) {
     b.onclick = function () {
