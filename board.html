@@ -1069,6 +1069,15 @@ function pipSize() {
   var W = screen.availWidth || 1920, H = screen.availHeight || 1080;
   return pipLayout === 'strip' ? { width: W, height: Math.round(H / 5) } : { width: 760, height: 210 };
 }
+// ↔ 띠가 지금 놓인 화면(모니터·프로젝터)의 가로 길이를 재서 끝에서 끝까지 늘림 (띠를 누르거나 F 키 — 크롬은 사용자가 누를 때만 창 크기를 바꿀 수 있어요)
+function pipFill() {
+  if (!pipWin) return;
+  var sc = pipWin.screen, W = sc.availWidth || screen.availWidth, H = pipLayout === 'strip' ? Math.round((sc.availHeight || screen.availHeight) / 5) : pipWin.outerHeight;
+  try { pipWin.resizeTo(W, H); } catch (e) {}
+  pipWin.setTimeout(function () {
+    if (pipWin && pipWin.outerWidth < W - 40) toast('⚠ 크롬이 띠를 ' + pipWin.outerWidth + 'px까지만 늘려 줬어요 (화면 ' + W + 'px).\n띠의 오른쪽 끝을 마우스로 끌어 늘려 주세요.');
+  }, 400);
+}
 function pipSwap() {
   pipLayout = pipLayout === 'strip' ? 'box' : 'strip'; try { localStorage.setItem('pipLayout', pipLayout); } catch (e) {}
   if (!pipWin) return;
@@ -1118,14 +1127,15 @@ function pipBuild(w) {
     + '</style>';
   d.body.className = pipLayout === 'strip' ? 'strip' : '';
   d.body.innerHTML = '<canvas id="bgc"></canvas><div id="dim"></div><video id="bgv" muted playsinline></video><div id="L"><div id="tm"></div><div id="tt"></div></div><div id="ms"></div><div id="Q"></div><div id="P"></div>'
-    + '<div id="K"><button data-k="-1">◀ 팀</button><button data-k="1">팀 ▶</button><button data-k="q">QR 보이기/숨기기</button><button data-k="s">띠 ↔ 네모</button><button data-k="v" id="Vb">🎨 영상 비치게</button><button data-k="d" id="Db"></button></div>'
+    + '<div id="K"><button data-k="-1">◀ 팀</button><button data-k="1">팀 ▶</button><button data-k="q">QR 보이기/숨기기</button><button data-k="f">↔ 가로 꽉 채우기 (F)</button><button data-k="s">띠 ↔ 네모</button><button data-k="v" id="Vb">🎨 영상 비치게</button><button data-k="d" id="Db"></button></div>'
     + '<button id="Y" data-k="y" style="position:fixed;right:1vw;top:1vh;font-size:13px;padding:5px 10px;border:0;border-radius:7px;background:#ff2d6f;color:#fff;font-weight:800;cursor:pointer;display:none">▶ 유튜브 열기</button>';
   Array.prototype.forEach.call(d.querySelectorAll('#K button, #Y'), function (b) {
     b.onclick = function () {
       var k = b.getAttribute('data-k'); pipAct = true;
-      try { if (k === 'd') pipDim(1); else if (k === 'v') pipSee(); else if (k === 's') pipSwap(); else if (k === 'q') { var q = d.getElementById('Q'); q.style.display = q.style.display === 'none' ? '' : 'none'; } else if (k === 'y') ytSiteOpen(lyGet(stageNo).url); else { stepTeam(Number(k)); pipQ = []; pipUpd(); } } finally { pipAct = false; }
+      try { if (k === 'f') pipFill(); else if (k === 'd') pipDim(1); else if (k === 'v') pipSee(); else if (k === 's') pipSwap(); else if (k === 'q') { var q = d.getElementById('Q'); q.style.display = q.style.display === 'none' ? '' : 'none'; } else if (k === 'y') ytSiteOpen(lyGet(stageNo).url); else { stepTeam(Number(k)); pipQ = []; pipUpd(); } } finally { pipAct = false; }
     };
   });
+  w.addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F') { pipFill(); e.preventDefault(); } });
   var img = document.querySelector('#qrMiniBox img'), q = d.getElementById('Q');
   if (img && img.src) { var i2 = d.createElement('img'); i2.src = img.src; q.appendChild(i2); var t = d.createElement('div'); t.textContent = '📱 폰으로 후원'; q.appendChild(t); } else q.style.display = 'none';
 }
@@ -1228,7 +1238,9 @@ function pipDraw() {
   var W = pipWin.innerWidth, H = pipWin.innerHeight; if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
   if (v.videoWidth) {
     // 띠 창이 화면의 어디에 있는지(위치·크기)를 영상 좌표로 바꿔 그 부분만 잘라 그림 → 창 밑의 영상과 이어져 보임
-    var sw = screen.width || W, sh = screen.height || 1080, top = (pipWin.screenY || 0) + Math.max(0, (pipWin.outerHeight || H) - H), left = pipWin.screenX || 0;
+    // 띠가 놓인 모니터 기준 좌표 (모니터가 여러 대거나 가로로 긴 모니터여도 맞게)
+    var S = pipWin.screen || screen, sw = S.width || W, sh = S.height || 1080, ox = S.left || S.availLeft || 0, oy = S.top || S.availTop || 0;
+    var top = (pipWin.screenY || 0) - oy + Math.max(0, (pipWin.outerHeight || H) - H), left = (pipWin.screenX || 0) - ox;
     var vw = v.videoWidth, vh = v.videoHeight, sx = Math.max(0, left / sw * vw), sy = Math.max(0, top / sh * vh);
     var sW = Math.max(1, Math.min(vw - sx, W / sw * vw)), sH = Math.max(1, Math.min(vh - sy, H / sh * vh));
     x.drawImage(v, sx, sy, sW, sH, 0, 0, W, H);
