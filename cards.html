@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학생 QR카드 인쇄 (세로형 · 줄명찰용)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef0f6; font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #111; word-break: keep-all; }
+  [hidden] { display: none !important; }
+  .ui { max-width: 860px; margin: 0 auto; padding: 16px; }
+  .box { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  h1 { font-size: 20px; margin: 0 0 6px; } .s { color: #555; font-size: 14px; line-height: 1.6; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 10px 0; font-size: 15px; }
+  .row label { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+  input[type=number], input[type=password], select { font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid #d9dbe8; border-radius: 10px; }
+  input[type=number] { width: 84px; }
+  button { font: inherit; font-size: 15px; font-weight: 800; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; background: #4f46e5; color: #fff; }
+  button.g { background: #16a34a; } button.w { background: #fff; color: #333; border: 2px solid #d9dbe8; }
+  #msg { margin-top: 8px; font-weight: 700; color: #4f46e5; white-space: pre-line; }
+  .err { color: #be123c !important; }
+  /* ---- 인쇄 ---- */
+  .sheet { width: 210mm; height: 297mm; background: #fff; margin: 0 auto 8mm; box-shadow: 0 2px 12px rgba(0,0,0,.15); position: relative; display: grid; align-content: start; justify-content: center; page-break-after: always; }
+  .card { position: relative; border: .25mm dashed #888; display: flex; flex-direction: column; align-items: center; justify-content: space-between; overflow: hidden; text-align: center; }
+  .card .hd { width: 100%; font-weight: 900; color: #fff; background: #111; letter-spacing: .02em; }
+  .card .q { display: flex; align-items: center; justify-content: center; }
+  .card .q img, .card .q canvas { display: block; }
+  .card .no { font-weight: 900; line-height: 1; letter-spacing: .04em; }
+  .card .nm { font-weight: 900; line-height: 1.05; white-space: nowrap; }
+  .card .ft { color: #333; font-weight: 700; line-height: 1.3; }
+  .sheet .cut { position: absolute; left: 0; right: 0; bottom: 3mm; text-align: center; font-size: 8pt; color: #888; }
+  @media print { @page { size: A4; margin: 0; } body { background: #fff; } .ui { display: none; } .sheet { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="ui">
+  <div class="box">
+    <h1>🪪 학생 QR카드 인쇄 (세로형 · 줄명찰용)</h1>
+    <div class="s">QR 안에는 지금 카드와 똑같은 학생 ID만 들어 있어서, <b>예전 카드와 똑같이 찍혀요.</b><br>
+      명찰 케이스 <b>안쪽</b> 크기를 자로 재서 넣으면 그 크기에 맞춰 QR·학번·이름이 자동으로 커지거나 작아져요.</div>
+    <div class="row" id="pinRow"><label>운영 PIN <input type="password" id="pin" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')load()"></label><button onclick="load()">학생 목록 불러오기</button></div>
+    <div id="opts" hidden>
+      <div class="row">
+        <label>가로 <input type="number" id="w" value="50" min="35" max="100" step="1" onchange="build()"> mm</label>
+        <label>세로 <input type="number" id="h" value="75" min="50" max="140" step="1" onchange="build()"> mm</label>
+        <button class="w" onclick="setSize(54,86)">신용카드 크기</button><button class="w" onclick="setSize(50,75)">작은 명찰</button><button class="w" onclick="setSize(60,90)">60×90</button>
+      </div>
+      <div class="row">
+        <label>반 <select id="cls" onchange="build()"><option value="">전체</option></select></label>
+        <label><input type="checkbox" id="brk" checked onchange="build()"> 반이 바뀌면 새 종이에 (나눠 주기 편하게)</label>
+        <label>맨 위 글자 <select id="hd" onchange="build()"><option>🪙 문화코인</option><option>🪙 문화 아고라</option><option value="">(없음)</option></select></label>
+      </div>
+      <div class="row"><button class="g" onclick="window.print()">🖨 인쇄하기</button><span class="s">인쇄 창에서 <b>A4 · 여백 없음 · 배율 100%(실제 크기)</b>로 맞춰 주세요. 먼저 1장만 뽑아 케이스에 넣어 보세요.</span></div>
+    </div>
+    <div id="msg"></div>
+  </div>
+</div>
+<div id="sheets"></div>
+
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbxBcTW2Pmh0zMAMqXArfnAmiRgTCuyfuoRXJegWzeFzf-a8GzWyjX2aoPSG1CaYIvxV/exec';
+function $(i) { return document.getElementById(i); }
+var CARDS = [];
+function msg(t, err) { $('msg').textContent = t; $('msg').className = err ? 'err' : ''; }
+function load() {
+  var pin = $('pin').value.trim(); if (!pin) return;
+  msg('불러오는 중…');
+  if (pin === 'demo') { CARDS = demo(); ready(); return; }
+  fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'getQrCards', args: [pin] }) })
+    .then(function (r) { return r.json(); }).then(function (j) {
+      var r = j.result || {}; if (j.error || !r.ok) { msg((r.msg || j.error || '불러오지 못했어요') + '', true); return; }
+      CARDS = r.cards; ready();
+    }).catch(function (e) { msg('서버에 연결하지 못했어요: ' + e.message, true); });
+}
+function clsOf(no) { var m = /^(\d)(\d{1,2})(\d{2})$/.exec(String(no)); return m ? m[1] + '-' + (+m[2]) : '기타'; }
+function ready() {
+  $('pinRow').hidden = true; $('opts').hidden = false;
+  var seen = {}, sel = $('cls');
+  CARDS.forEach(function (c) { var k = clsOf(c.no); if (!seen[k]) { seen[k] = 1; var o = document.createElement('option'); o.value = k; o.textContent = k === '기타' ? '기타' : k.replace('-', '학년 ') + '반'; sel.appendChild(o); } });
+  build();
+}
+function setSize(w, h) { $('w').value = w; $('h').value = h; build(); }
+function build() {
+  var W = Math.max(35, Math.min(100, +$('w').value || 50)), H = Math.max(50, Math.min(140, +$('h').value || 75));
+  var cols = Math.max(1, Math.floor(200 / W)), rows = Math.max(1, Math.floor(285 / H)), per = cols * rows;
+  var list = CARDS.filter(function (c) { return !$('cls').value || clsOf(c.no) === $('cls').value; });
+  // 반이 바뀌면 새 종이
+  var groups = [];
+  if ($('brk').checked) { var cur = null; list.forEach(function (c) { var k = clsOf(c.no); if (!cur || cur.k !== k) { cur = { k: k, a: [] }; groups.push(cur); } cur.a.push(c); }); }
+  else groups.push({ k: '', a: list });
+  var box = $('sheets'); box.innerHTML = '';
+  // 카드 크기에 맞춘 글자·QR 크기 (mm)
+  var hdH = $('hd').value ? H * 0.11 : 0, qr = Math.min(W * 0.9, H * 0.58), noF = Math.min(W * 0.2, H * 0.11), nmF = Math.min(W * 0.24, H * 0.14), ftF = Math.max(1.9, Math.min(W, H) * 0.045);
+  var pages = 0;
+  groups.forEach(function (g) {
+    for (var i = 0; i < g.a.length; i += per) {
+      var sh = document.createElement('div'); sh.className = 'sheet'; pages++;
+      sh.style.gridTemplateColumns = 'repeat(' + cols + ',' + W + 'mm)'; sh.style.gridAutoRows = H + 'mm'; sh.style.paddingTop = Math.max(4, (297 - rows * H) / 2 - 2) + 'mm';
+      g.a.slice(i, i + per).forEach(function (c) {
+        var d = document.createElement('div'); d.className = 'card'; d.style.width = W + 'mm'; d.style.height = H + 'mm'; d.style.padding = '0 0 ' + (H * 0.035) + 'mm';
+        d.innerHTML = ($('hd').value ? '<div class="hd" style="height:' + hdH + 'mm;line-height:' + hdH + 'mm;font-size:' + (hdH * 0.55) + 'mm"></div>' : '<div></div>')
+          + '<div class="q" style="width:' + qr + 'mm;height:' + qr + 'mm"></div>'
+          + '<div><div class="no" style="font-size:' + noF + 'mm"></div><div class="nm" style="font-size:' + nmF + 'mm;margin-top:' + (H * 0.012) + 'mm"></div></div>'
+          + '<div class="ft" style="font-size:' + ftF + 'mm">잃어버리면 2학년 교무실</div>';
+        if ($('hd').value) d.querySelector('.hd').textContent = $('hd').value;
+        d.querySelector('.no').textContent = c.no; var nm = d.querySelector('.nm'); nm.textContent = c.name;
+        if (c.name.length >= 4) nm.style.fontSize = (nmF * 3 / c.name.length) + 'mm';   // 긴 이름은 한 줄에 들어가게
+        sh.appendChild(d);
+        try { new QRCode(d.querySelector('.q'), { text: c.id, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
+        var q = d.querySelector('.q'), inner = qr * 0.84; q.style.background = '#fff'; Array.prototype.forEach.call(q.children, function (x) { x.style.width = inner + 'mm'; x.style.height = inner + 'mm'; });   // QR 둘레 흰 여백(조용한 영역)이 있어야 잘 찍혀요
+      });
+      var cut = document.createElement('div'); cut.className = 'cut'; cut.textContent = '✂ 점선을 따라 자르세요 · ' + (g.k && g.k !== '기타' ? g.k.replace('-', '학년 ') + '반 · ' : '') + W + '×' + H + 'mm';
+      sh.appendChild(cut); box.appendChild(sh);
+    }
+  });
+  msg(list.length + '명 · A4 ' + pages + '장 (한 장에 ' + per + '명: ' + cols + '줄 × ' + rows + '칸)');
+}
+function demo() { var a = [], nm = ['김하늘', '이바다', '박서준', '최유나', '정민', '남궁현우']; for (var c = 1; c <= 2; c++) for (var n = 1; n <= 13; n++) a.push({ id: 'AB' + c + n + 'CDEFG'.slice(0, 6), no: '2' + c + ('0' + n).slice(-2), name: nm[n % nm.length] }); return a; }
+</script>
+</body>
+</html>
