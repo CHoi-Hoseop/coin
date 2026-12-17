@@ -74,7 +74,7 @@
     </div>
   </div>
 </div>
-<div class="big" id="big" hidden onclick="this.hidden=true"></div>
+<div class="big" id="big" hidden onclick="this.hidden=true;resume()"></div>
 
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBcTW2Pmh0zMAMqXArfnAmiRgTCuyfuoRXJegWzeFzf-a8GzWyjX2aoPSG1CaYIvxV/exec';
@@ -172,19 +172,49 @@ function setOri(o) {
   s.left = g.x + 'px'; s.top = g.y + 'px'; s.width = g.w + 'px'; s.height = g.h + 'px';
 }
 window.addEventListener('resize', function () { if (!$('app').hidden) setOri(ORI); });
+var FROZEN = false;
+function sharp(c) {   // 사진이 얼마나 또렷한지 (흔들리면 작아짐)
+  var w = 160, h = Math.round(c.height / c.width * 160), t = document.createElement('canvas'); t.width = w; t.height = h;
+  var x = t.getContext('2d'); x.drawImage(c, 0, 0, w, h); var d = x.getImageData(0, 0, w, h).data, s = 0;
+  for (var i = 4 * (w + 1); i < d.length - 4 * (w + 1); i += 8) { var g = d[i] + d[i + 1] + d[i + 2], l = (d[i - 4] + d[i - 3] + d[i - 2]) + (d[i + 4] + d[i + 5] + d[i + 6]) + (d[i - 4 * w] + d[i - 4 * w + 1] + d[i - 4 * w + 2]) + (d[i + 4 * w] + d[i + 4 * w + 1] + d[i + 4 * w + 2]) - 4 * g; s += l * l; }
+  return s;
+}
+function grab(v) { var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); return c; }
 function snap() {
-  var v = $('vid'); if (!v.videoWidth) { $('file').click(); return; }
-  // object-fit: cover 로 잘린 화면 → 원본 영상 좌표로 바꾸기
-  var c = $('cam'), cw = c.clientWidth, ch = c.clientHeight, sc = Math.max(cw / v.videoWidth, ch / v.videoHeight), ox = (v.videoWidth * sc - cw) / 2, oy = (v.videoHeight * sc - ch) / 2;
-  var g = guideRect(cw, ch);
-  match(v, (g.x + ox) / sc, (g.y + oy) / sc, g.w / sc, g.h / sc);
-  if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+  var v = $('vid');
+  if (FROZEN) { resume(); return; }
+  if (!v.videoWidth) { $('file').click(); return; }
+  $('snap').disabled = true; $('snap').textContent = '📸 찰칵… 움직이지 마세요';
+  // 0.1초 간격으로 4장 찍어서 가장 또렷한 사진 고르기
+  var shots = [], k = 0;
+  (function one() {
+    shots.push(grab(v));
+    if (++k < 4) { setTimeout(one, 100); return; }
+    var best = shots[0], bs = -1; shots.forEach(function (c) { var q = sharp(c); if (q > bs) { bs = q; best = c; } });
+    freeze(best);
+    var c = $('cam'), cw = c.clientWidth, ch = c.clientHeight, sc = Math.max(cw / best.width, ch / best.height), ox = (best.width * sc - cw) / 2, oy = (best.height * sc - ch) / 2;
+    var g = guideRect(cw, ch);
+    match(best, (g.x + ox) / sc, (g.y + oy) / sc, g.w / sc, g.h / sc);
+  })();
+}
+function freeze(c) {   // 찍은 사진을 화면에 멈춰서 보여 주기
+  FROZEN = true; var im = $('shotImg'); im.src = c.toDataURL('image/jpeg', 0.85); im.hidden = false; $('vid').style.visibility = 'hidden';
+  var fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:.85;transition:opacity .35s;z-index:5'; $('cam').appendChild(fl);
+  setTimeout(function () { fl.style.opacity = 0; }, 30); setTimeout(function () { fl.remove(); }, 450);
+  if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
+  $('snap').disabled = false; $('snap').textContent = '🔄 다시 찍기'; $('snap').className = 'w';
+}
+function resume() {
+  FROZEN = false; $('shotImg').hidden = true; $('vid').style.visibility = '';
+  $('snap').textContent = '📸 찾기'; $('snap').className = 'g';
+  $('res').innerHTML = '<div class="s">폼보드를 노란 틀에 맞추고 📸 찾기를 누르세요.</div>';
 }
 function fromFile(inp) {
   var f = inp.files && inp.files[0]; if (!f) return;
   var im = new Image(); im.onload = function () {
     // 사진은 노란 틀 없이 찍으니, 사진 가운데를 폼보드 비율로 크게 잘라서 비교
     var r = ORI === 'p' ? 1 / 1.414 : 1.414, w = im.width, h = im.height, gw = w * 0.9, gh = gw / r; if (gh > h * 0.9) { gh = h * 0.9; gw = gh * r; }
+    var c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0); freeze(c);
     match(im, (w - gw) / 2, (h - gh) / 2, gw, gh); URL.revokeObjectURL(im.src);
   }; im.src = URL.createObjectURL(f); inp.value = '';
 }
@@ -218,7 +248,7 @@ function show(list, sc) {
 }
 function bigShow(w) {
   var b = $('big'); b.innerHTML = '<div class="n"><small>작품</small> ' + w.no + '<small>번</small></div>' + (w.t ? '<img src="' + w.t + '" alt="">' : '') + '<div class="tt">' + esc(w.name) + '</div>'
-    + (w.zone ? '<div class="z">📍 ' + esc(w.zone) + '</div>' : '<div class="tag">전시 위치 미정</div>') + '<div class="s" style="margin-top:18px">폼보드 뒤에 번호를 적어 두세요 · 화면을 누르면 닫혀요</div>';
+    + (w.zone ? '<div class="z">📍 ' + esc(w.zone) + '</div>' : '<div class="tag">전시 위치 미정</div>') + '<div class="s" style="margin-top:18px">폼보드 뒤에 번호를 적어 두세요 · 화면을 누르면 다음 폼보드 찍기</div>';
   b.hidden = false;
 }
 function search() {
