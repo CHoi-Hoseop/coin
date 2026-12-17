@@ -479,7 +479,7 @@ function drawQr() {
   // 🪪 분실 카드 재발급: 옛 QR은 바로 사용 불가, 잔액은 그대로
   var rc = el('div', 'card noprint'); rc.appendChild(el('h3', '', '🪪 분실 카드 재발급'));
   rc.appendChild(el('div', 'desc', '카드를 잃어버린 학생의 학번을 입력하면 새 QR이 만들어져요. 옛 QR은 그 즉시 쓸 수 없고(찍으면 "분실 처리된 카드" 안내 + 시트에 기록), 잔액은 그대로 새 카드로 이어져요. 아래에 나오는 카드를 인쇄해서 전달하세요.'));
-  var ri = document.createElement('input'); ri.placeholder = '학번 (예: 10101)'; ri.inputMode = 'numeric'; ri.style.marginTop = '10px'; rc.appendChild(ri);
+  var ri = document.createElement('input'); ri.placeholder = '학번 (예: 2315)'; ri.inputMode = 'numeric'; ri.style.marginTop = '10px'; rc.appendChild(ri);
   var rb = el('button', 'btn', '새 카드 발급'); rb.style.marginTop = '8px'; rc.appendChild(rb); p.insertBefore(rc, g);
   var rr = el('div'); p.insertBefore(rr, g);
   rb.onclick = function () {
