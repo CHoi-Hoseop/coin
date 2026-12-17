@@ -44,6 +44,19 @@
   .stage.tiny .pin span { font-size: 10.5px; padding: 2px 5px; gap: 2px; border-width: 1.5px; } .stage.tiny .pin b { padding: 0 3px; }
   .pin em { font-style: normal; } .stage:not(.full) .pin .l { display: none; } .stage.full .pin .s { display: none; }
   .pin.ex span { background: var(--ex); } .pin.bo span { background: var(--bo); } .pin.sp span { background: #0d9488; } .pin.lb span { background: #7c3aed; } .pin.cz span { background: #ea580c; }
+  .zr { position: absolute; border: 2px solid #ea580c; background: rgba(234,88,12,.16); border-radius: 6px; pointer-events: none; z-index: 2; }
+  .zr.hid { border-style: dashed; border-color: #999; background: rgba(150,150,150,.12); }
+  .zr.tmp { border: 2px dashed #2563eb; background: rgba(37,99,235,.15); }
+  .pin.hid { opacity: .35; } .pin.sel span { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #2563eb; }
+  body.edit .mapbox { cursor: crosshair; } body.edit .days, body.edit .search { display: none; }
+  #edPanel { background: #fff; border: 2px solid #2563eb; border-radius: 14px; padding: 14px; margin: 10px 0; }
+  #edPanel label { display: block; font-weight: 800; margin: 8px 0 3px; font-size: 14px; }
+  #edPanel input { width: 100%; font: inherit; font-size: 16px; padding: 9px 10px; border: 2px solid #d9dbe8; border-radius: 10px; box-sizing: border-box; }
+  #edPanel .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; } #edPanel .row button { flex: 1; min-width: 120px; }
+  .edBtn { font: inherit; font-weight: 800; font-size: 15px; border: 0; border-radius: 10px; padding: 11px 14px; cursor: pointer; background: #2563eb; color: #fff; }
+  .edBtn.w { background: #fff; color: #333; border: 2px solid #d9dbe8; } .edBtn.r { background: #dc2626; } .edBtn.g { background: #16a34a; }
+  .edItem { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid #e5e7eb; border-radius: 10px; margin: 6px 0; cursor: pointer; background: #fff; }
+  .edItem.hid { opacity: .5; } .edItem small { color: #666; } .edItem.on { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
   #pickBar { position: sticky; top: 0; z-index: 50; background: #fff7ed; border: 2px solid #ea580c; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.5; }
   #pickBar code { font-size: 18px; font-weight: 900; background: #fff; padding: 2px 8px; border-radius: 6px; user-select: all; }
   .pickDot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ea580c; border: 3px solid #fff; box-shadow: 0 0 0 2px #ea580c; pointer-events: none; z-index: 30; }
@@ -172,7 +185,7 @@ var SPOTS = {   // 교실이 아닌 곳
 var FLOOR_NM = { 4: '4층', 3: '3층', 2: '2층', 1: '1층' };
 var FLOOR_SUB = { 4: '1학년', 3: '2학년', 2: '3학년', 1: '로비' };
 
-var D = null, day = 22, floor = 4, prm = {};
+var D = null, day = 22, floor = 4, prm = {}, HIDE = {}, EDIT = false;
 try { new URLSearchParams(location.search).forEach(function (v, k) { prm[k] = v; }); } catch (e) {}
 function $(id) { return document.getElementById(id); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -189,7 +202,7 @@ function load() {
 function zoneOfWork(w) { return w.z || ''; }
 function exZones() {   // 전시 구역 → 작품 목록
   var m = {};
-  (D.works || []).forEach(function (w) { var z = zoneOfWork(w) || 'none'; (m[z] = m[z] || []).push(w); });
+  (D.works || []).forEach(function (w) { var z = zoneOfWork(w) || 'none'; if (HIDE[z]) z = 'none'; (m[z] = m[z] || []).push(w); });
   Object.keys(m).forEach(function (k) { m[k].sort(function (a, b) { return (+a.no || 0) - (+b.no || 0); }); });   // 작품번호 순서대로
   return m;
 }
@@ -204,8 +217,9 @@ function boothsAt(cls) { return (D.booths || []).filter(function (b) { return b.
 
 /* ---------- 화면 ---------- */
 function start() {
-  (D.zones || []).forEach(function (z) { SPOTS[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name, sub: z.memo || '', cls: 'cz', custom: 1 }; });   // 내가 [전시구역]에 새로 만든 구역
+  (D.zones || []).forEach(function (z) { if (z.hidden) { HIDE[z.key] = 1; return; } SPOTS[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name, sub: z.memo || '', cls: 'cz', custom: 1, rect: z.w ? [z.rx, z.ry, z.w, z.h] : null }; });   // 내가 [전시구역]에 새로 만든 구역
   if (prm.pick) pickMode();
+  if (prm.edit) { editStart(); return; }
   if (prm.print) { showPrint(); return; }
   $('upd').textContent = D.t ? new Date(D.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 기준' : '';
   var today = new Date(), d23 = (today.getMonth() === 11 && today.getDate() >= 23);
@@ -218,7 +232,7 @@ function start() {
 function setDay(d, first) {
   day = d; $('d22').classList.toggle('on', d === 22); $('d23').classList.toggle('on', d === 23);
   $('q').value = ''; $('hits').hidden = true; $('q').placeholder = d === 22 ? '작품 번호·제목 찾기 (예: 15, 미세먼지)' : '부스 이름·메뉴 찾기 (예: 떡볶이, 2-3)';
-  var fl = d === 22 ? [4, 3, 1] : [4, 3, 2];
+  var fl = EDIT ? [4, 3, 2, 1] : d === 22 ? [4, 3].concat(Object.keys(SPOTS).some(function (k) { return SPOTS[k].custom && SPOTS[k].f === 2; }) ? [2] : []).concat([1]) : [4, 3, 2];
   var fb = $('floors'); fb.innerHTML = '';
   fl.forEach(function (f) { var b = document.createElement('button'); b.id = 'fl' + f; b.innerHTML = esc(FLOOR_NM[f]) + '<i>' + esc(d === 22 && f === 3 ? '2학년·열람실' : FLOOR_SUB[f]) + '</i>'; b.onclick = function () { setFloor(f); }; fb.appendChild(b); });
   var h = document.createElement('button'); h.className = 'hall'; h.id = 'flH'; h.innerHTML = '🎤 강당<i>' + (d === 22 ? '발표' : '끼') + '</i>'; h.onclick = openHall; fb.appendChild(h);
@@ -239,14 +253,22 @@ function addPin(xy, cls, label, count, onclick, key, shortLabel) {
   p.innerHTML = '<span><em class="s">' + esc(shortLabel || label) + '</em><em class="l">' + esc(label) + '</em>' + (count !== null ? '<b>' + count + '</b>' : '') + '</span>';
   p.onclick = function (e) { e.stopPropagation(); if (moved) return; onclick(); }; $('stage').appendChild(p);
 }
+function drawRects(all) {   // 끌어서 그린 구역(네모)
+  Object.keys(SPOTS).forEach(function (k) { var sp = SPOTS[k]; if (!sp.rect || sp.f !== floor || (!all && HIDE[k])) return;
+    var im = IMG[floor], d = document.createElement('div'); d.className = 'zr' + (HIDE[k] ? ' hid' : ''); d.dataset.key = k;
+    d.style.left = ((sp.rect[0] - (im[3] || 0)) / im[1] * 100) + '%'; d.style.top = ((sp.rect[1] - (im[4] || 0)) / im[2] * 100) + '%';
+    d.style.width = (sp.rect[2] / im[1] * 100) + '%'; d.style.height = (sp.rect[3] / im[2] * 100) + '%'; $('stage').appendChild(d); });
+}
 function drawPins() {
-  Array.prototype.forEach.call(document.querySelectorAll('.pin'), function (p) { p.remove(); });
+  Array.prototype.forEach.call(document.querySelectorAll('.pin,.zr'), function (p) { p.remove(); });
+  if (EDIT) { drawEdit(); return; }
   if (day === 22) {
+    drawRects(false);
     var Z = exZones();
     Object.keys(Z).forEach(function (z) { if (zoneFloor(z) !== floor) return; var xy = zoneXY(z); if (!xy) return; addPin(xy, SPOTS[z] ? SPOTS[z].cls : 'ex', SPOTS[z] ? SPOTS[z].name.replace(/^\d층 /, '') : z + '반 앞', Z[z].length, function () { openZone(z); }, z, SPOTS[z] ? SPOTS[z].name.replace(/^\d층 /, '').replace(/^중앙현관 /, '') : z); });
-    if (floor === 3 && !Z.dokdo) addPin(SPOTS.dokdo.xy, 'sp', '🇰🇷 독도 부스', null, function () { openZone('dokdo'); }, 'dokdo');
-    if (floor === 3 && !Z.reading) addPin(SPOTS.reading.xy, 'sp', '열람실', 0, function () { openZone('reading'); }, 'reading');
-    if (floor === 1 && !Z.lobby) addPin(SPOTS.lobby.xy, 'lb', '로비', 0, function () { openZone('lobby'); }, 'lobby');
+    if (floor === 3 && !Z.dokdo && !HIDE.dokdo) addPin(SPOTS.dokdo.xy, 'sp', '🇰🇷 독도 부스', null, function () { openZone('dokdo'); }, 'dokdo');
+    if (floor === 3 && !Z.reading && !HIDE.reading) addPin(SPOTS.reading.xy, 'sp', '열람실', 0, function () { openZone('reading'); }, 'reading');
+    if (floor === 1 && !Z.lobby && !HIDE.lobby) addPin(SPOTS.lobby.xy, 'lb', '로비', 0, function () { openZone('lobby'); }, 'lobby');
     Object.keys(SPOTS).forEach(function (k) { var sp = SPOTS[k]; if (!sp.custom || Z[k] || sp.f !== floor) return; addPin(sp.xy, 'cz', sp.name.replace(/^\d층 /, ''), 0, function () { openZone(k); }, k); });
     $('legend').innerHTML = '🔵 숫자 = 그곳에 전시된 작품 수 · 누르면 작품 목록과 PDF가 나와요';
   } else {
@@ -263,10 +285,11 @@ function drawPins() {
 function shortName(b) { var n = b.name.replace(/^\s*\d\s*[-–]\s*\d\s*/, '').trim(); return (b.cls ? b.cls + ' ' : '') + (n.length > 9 ? n.slice(0, 8) + '…' : n); }
 function drawList() {
   var box = $('zones'); box.innerHTML = '';
+  if (EDIT) { editList(); return; }
   if (day === 22) {
     $('listTitle').textContent = FLOOR_NM[floor] + ' 전시 구역';
     var Z = exZones(), keys = Object.keys(Z).filter(function (z) { return zoneFloor(z) === floor; }).sort();
-    if (floor === 3 && keys.indexOf('dokdo') < 0) keys.push('dokdo');
+    if (floor === 3 && keys.indexOf('dokdo') < 0 && !HIDE.dokdo) keys.push('dokdo');
     keys.forEach(function (z) { var b = document.createElement('button'); b.innerHTML = esc(zoneName(z, 22)) + '<small>' + (z === 'dokdo' && !Z[z] ? '독도 관련 부스' : '작품 ' + (Z[z] || []).length + '개') + '</small>'; b.onclick = function () { openZone(z); }; box.appendChild(b); });
     if (Z.none && floor === 4) { var b2 = document.createElement('button'); b2.innerHTML = '위치 정하는 중<small>작품 ' + Z.none.length + '개</small>'; b2.onclick = function () { openZone('none'); }; box.appendChild(b2); }
     if (!keys.length) box.innerHTML = '<div class="legend">이 층에는 전시가 없어요.</div>';
@@ -360,6 +383,23 @@ function apply() {
 function zoomAt(f, cx, cy) { var nS = Math.max(1, Math.min(5, S * f)); TX = cx - (cx - TX) * nS / S; TY = cy - (cy - TY) * nS / S; S = nS; apply(); }
 function zoomBy(f) { var b = $('mapbox'); zoomAt(f, b.clientWidth / 2, b.clientHeight / 2); }
 function resetZoom() { S = 1; TX = 0; TY = 0; apply(); }
+(function () {   // 🖱 편집기: 마우스로 끌어서 네모 그리기 (확대 상태에서 이동은 오른쪽 버튼으로 끌기)
+  var box = $('mapbox'), st = null, tmp = null;
+  function imgPt(e) { var im = IMG[floor], r = $('fimg').getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * im[1] + (im[3] || 0)), Math.round((e.clientY - r.top) / r.height * im[2] + (im[4] || 0))]; }
+  function place(a, b) { var im = IMG[floor], x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+    tmp.style.left = ((x - (im[3] || 0)) / im[1] * 100) + '%'; tmp.style.top = ((y - (im[4] || 0)) / im[2] * 100) + '%'; tmp.style.width = (w / im[1] * 100) + '%'; tmp.style.height = (h / im[2] * 100) + '%'; return [x, y, w, h]; }
+  box.addEventListener('contextmenu', function (e) { if (EDIT) e.preventDefault(); });
+  box.addEventListener('pointerdown', function (e) {
+    if (!EDIT || e.button !== 0 || e.pointerType === 'touch' || e.target.closest('.pin')) return;
+    e.stopImmediatePropagation(); e.preventDefault(); st = imgPt(e);
+    Array.prototype.forEach.call(document.querySelectorAll('.zr.tmp'), function (x) { x.remove(); });
+    tmp = document.createElement('div'); tmp.className = 'zr tmp'; $('stage').appendChild(tmp); place(st, st); box.setPointerCapture(e.pointerId);
+  }, true);
+  box.addEventListener('pointermove', function (e) { if (!st) return; e.stopImmediatePropagation(); place(st, imgPt(e)); }, true);
+  box.addEventListener('pointerup', function (e) { if (!st) return; e.stopImmediatePropagation(); var r = place(st, imgPt(e)); st = null;
+    if (r[2] < 12 || r[3] < 12) { tmp.remove(); var hit = edHit(imgPt(e)); if (hit) edPick(hit); return; }   // 그냥 누르면 그 자리 구역 고르기
+    edDrawn(floor + '층 ' + r.join(',')); }, true);
+})();
 (function () {
   var box = $('mapbox'), pts = {}, last = null, startD = 0, startS = 1, mid = null, lastTap = 0, downAt = null;
   function rel(e) { var r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
@@ -442,6 +482,124 @@ function buildPrint() {
     var mi = mn.querySelector('.mi'); mi.style.width = w + 'px'; mi.style.height = (w / r) + 'px';
   });
   $('pMsg').textContent = n + '장을 만들었어요. 아래 미리보기를 확인하고 [인쇄하기]를 누르세요.';
+}
+
+/* ---------- 🖱 구역 편집기 (?edit=1 · 컴퓨터용 · 운영 PIN) ---------- */
+var ED = { pin: '', zones: [], sel: null, loc: '' };
+function edApi(fn, args) {
+  return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+    .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return j.result; });
+}
+function editStart() {
+  EDIT = true; day = 22; document.body.classList.add('edit');
+  $('upd').textContent = '구역 편집'; $('legend').innerHTML = '';
+  try { ED.pin = sessionStorage.getItem('edpin') || ''; } catch (e) {}
+  if (prm.demo) { ED.pin = 'demo'; ED.zones = demoZones(); afterLoad(); return; }
+  if (!ED.pin) { edLogin(); return; }
+  edLoad();
+}
+function edLogin(msg) {
+  $('zones').innerHTML = ''; $('listTitle').textContent = '';
+  $('msg').innerHTML = '<div id="edPanel"><b>🖱 전시 구역 편집기</b><div class="legend">운영 PIN을 넣어 주세요. (컴퓨터 마우스로 쓰는 화면이에요)</div>' + (msg ? '<div class="err">' + esc(msg) + '</div>' : '')
+    + '<input id="edPin" type="password" inputmode="numeric" onkeydown="if(event.key===\'Enter\')edGo()"><div class="row"><button class="edBtn" onclick="edGo()">열기</button></div></div>';
+}
+function edGo() { ED.pin = $('edPin').value.trim(); edLoad(); }
+function edLoad() {
+  $('msg').innerHTML = '<div class="legend">구역 불러오는 중…</div>';
+  edApi('zoneList', [ED.pin]).then(function (r) {
+    if (!r || !r.ok) { try { sessionStorage.removeItem('edpin'); } catch (e) {} edLogin(r && r.msg); return; }
+    try { sessionStorage.setItem('edpin', ED.pin); } catch (e) {}
+    ED.zones = r.zones; afterLoad();
+  }).catch(function (e) { $('msg').innerHTML = '<div class="err">불러오지 못했어요: ' + esc(e.message) + '</div>'; });
+}
+function afterLoad() {
+  HIDE = {};
+  Object.keys(SPOTS).forEach(function (k) { if (SPOTS[k].custom) delete SPOTS[k]; });
+  ED.zones.forEach(function (z) {
+    var k = edKey(z); z.key = k; if (z.hidden) HIDE[k] = 1;
+    if (!z.std) { var m = /([1-4])층 (\d+),(\d+)(?:,(\d+),(\d+))?/.exec(z.loc || ''); if (m) SPOTS[k] = { f: +m[1], xy: m[4] ? [+m[2] + (+m[4]) / 2, +m[3] + (+m[5]) / 2] : [+m[2], +m[3]], name: z.name, cls: 'cz', custom: 1, rect: m[4] ? [+m[2], +m[3], +m[4], +m[5]] : null }; }
+  });
+  $('msg').innerHTML = '<div id="edPanel"></div>';
+  if (!ED.sel) edHelp();
+  setDay(22, !ED.inited); ED.inited = true;
+}
+function edKey(z) { return z.std ? (z.k0 === '열람실' ? 'reading' : z.k0 === '로비' ? 'lobby' : z.k0) : 'c' + z.row; }
+function edZone(k) { return ED.zones.filter(function (z) { return z.key === k; })[0]; }
+function drawEdit() {
+  drawRects(true);
+  ED.zones.forEach(function (z) {
+    if (zoneFloor(z.key) !== floor) return; var xy = zoneXY(z.key); if (!xy) return;
+    addPin(xy, (SPOTS[z.key] ? SPOTS[z.key].cls : 'ex') + (z.hidden ? ' hid' : '') + (ED.sel === z.key ? ' sel' : ''), z.std && /^\d-\d$/.test(z.k0) ? z.k0 + '반 앞' : z.name.replace(/^\d층 /, ''), z.now, function () { edPick(z.key); }, z.key);
+  });
+  $('legend').innerHTML = '🖱 <b>빈 곳을 끌면</b> 새 구역 · <b>핀을 누르면</b> 고치기 · 확대: 휠 · 확대 뒤 이동: <b>오른쪽 버튼으로 끌기</b> · 흐린 핀 = 숨긴 구역';
+}
+function edHit(pt) { var k = null; Object.keys(SPOTS).forEach(function (q) { var r = SPOTS[q].rect; if (r && SPOTS[q].f === floor && pt[0] >= r[0] && pt[0] <= r[0] + r[2] && pt[1] >= r[1] && pt[1] <= r[1] + r[3]) k = q; }); return k; }
+function editList() {
+  $('listTitle').textContent = FLOOR_NM[floor] + ' 구역 (' + ED.zones.filter(function (z) { return zoneFloor(z.key) === floor; }).length + '곳)';
+  var box = $('zones'); box.style.display = 'block';
+  var top = document.createElement('div'); top.className = 'row'; top.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px';
+  top.innerHTML = '<button class="edBtn g" onclick="edApply()">📍 적은 작품번호대로 배치하기</button><button class="edBtn w" onclick="location.href=location.pathname">👀 학생용 지도로 보기</button>';
+  box.appendChild(top);
+  ED.zones.filter(function (z) { return zoneFloor(z.key) === floor || (!zoneFloor(z.key) && floor === 4); }).forEach(function (z) {
+    var d = document.createElement('div'); d.className = 'edItem' + (z.hidden ? ' hid' : '') + (ED.sel === z.key ? ' on' : '');
+    d.innerHTML = '<div><b>' + esc(z.name) + '</b>' + (z.hidden ? ' <small>(숨김)</small>' : '') + (!zoneFloor(z.key) ? ' <small style="color:#dc2626">(지도 위치 없음 → 다시 그려 주세요)</small>' : '') + '<br><small>작품번호: ' + esc(z.nos || '—') + ' · 최대 ' + (z.cap === '' ? '—' : z.cap) + ' · 지금 ' + z.now + '개</small></div><span>✏️</span>';
+    d.onclick = function () { edPick(z.key); }; box.appendChild(d);
+  });
+}
+function edHelp() {
+  $('edPanel').innerHTML = '<b>🖱 전시 구역 편집기</b><div class="legend" style="margin-top:6px">① 층을 고르고 ② 지도 <b>빈 곳을 마우스로 끌어</b> 네모를 그리면 새 구역이 생겨요 (화장실 앞 게시판, 계단 옆 등)<br>③ 핀이나 아래 목록을 누르면 이름·작품번호·최대 수를 고치거나 숨기기/지우기 할 수 있어요<br>④ 다 정했으면 <b>[📍 적은 작품번호대로 배치하기]</b></div>';
+}
+function edDrawn(loc) {
+  if (ED.redraw) { var z = edZone(ED.redraw); ED.redraw = null; edForm(z, loc); return; }
+  ED.sel = null; edForm(null, loc);
+}
+function edPick(k) { var z = edZone(k); if (!z) return; ED.sel = k; ED.redraw = null; var f = zoneFloor(k); if (f && f !== floor) setFloor(f); else { drawPins(); drawList(); } edForm(z, ''); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function edForm(z, loc) {
+  ED.loc = loc || (z ? z.loc : '');
+  var nw = !z, h = '<b>' + (nw ? '➕ 새 구역 만들기' : '✏️ ' + esc(z.name)) + '</b>' + (loc ? ' <small style="color:#2563eb">· 새 위치 그림 ✓</small>' : '')
+    + '<label>지도에 보일 이름</label><input id="edName" placeholder="예: 3층 2학년 화장실 앞 게시판" value="' + esc(z ? z.name : '') + '">'
+    + '<label>놓을 작품번호 <small>(예: 1-6, 9, 12~14 · 적은 만큼 전시돼요)</small></label><input id="edNos" value="' + esc(z ? z.nos : '') + '">'
+    + '<div style="display:flex;gap:8px"><div style="flex:1"><label>최대 작품 수 <small>(참고용)</small></label><input id="edCap" inputmode="numeric" value="' + esc(z ? z.cap : '') + '"></div><div style="flex:2"><label>메모</label><input id="edMemo" placeholder="예: 게시판 2개" value="' + esc(z ? z.memo : '') + '"></div></div>'
+    + '<div class="row"><button class="edBtn" onclick="edSave(' + (z ? z.row : 0) + ')">💾 저장</button>'
+    + (z && !z.std ? '<button class="edBtn w" onclick="edRedraw(\'' + z.key + '\')">🖱 위치 다시 그리기</button>' : '')
+    + (z ? (z.hidden ? '<button class="edBtn w" onclick="edDel(' + z.row + ',\'show\')">👁 다시 보이기</button>' : '<button class="edBtn w" onclick="edDel(' + z.row + ',\'hide\')">🙈 숨기기</button>') : '')
+    + (z && !z.std ? '<button class="edBtn r" onclick="edDel(' + z.row + ',\'del\')">🗑 지우기</button>' : '')
+    + '<button class="edBtn w" onclick="edCancel()">취소</button></div>'
+    + (z && z.std ? '<div class="legend">원래 있던 구역은 지우는 대신 <b>숨기기</b>로 지도에서 뺄 수 있어요.</div>' : '');
+  $('edPanel').innerHTML = h; setTimeout(function () { var n = $('edName'); if (n && nw) n.focus(); }, 30);
+}
+function edRedraw(k) { ED.redraw = k; $('edPanel').innerHTML = '<b>🖱 위치 다시 그리기</b><div class="legend">지도에서 새 자리를 마우스로 끌어 네모를 그리세요.</div><div class="row"><button class="edBtn w" onclick="edCancel()">취소</button></div>'; }
+function edCancel() { ED.sel = null; ED.redraw = null; Array.prototype.forEach.call(document.querySelectorAll('.zr.tmp'), function (x) { x.remove(); }); edHelp(); drawPins(); drawList(); }
+function edBusy(t) { $('edPanel').innerHTML = '<div class="legend">' + esc(t) + '</div>'; }
+function edSave(row) {
+  var o = { row: row || 0, name: $('edName').value.trim(), nos: $('edNos').value.trim(), cap: $('edCap').value.trim(), memo: $('edMemo').value.trim(), loc: ED.loc };
+  if (!o.name) { alert('구역 이름을 적어 주세요.'); return; }
+  if (prm.demo) { if (row) { var z = ED.zones.filter(function (x) { return x.row === row; })[0]; z.name = o.name; z.nos = o.nos; z.cap = o.cap; z.memo = o.memo; if (o.loc) z.loc = o.loc; } else ED.zones.push({ row: 100 + ED.zones.length, k0: o.name, name: o.name, cap: o.cap, now: 0, memo: o.memo, nos: o.nos, loc: o.loc, hidden: false, std: false }); ED.sel = null; afterLoad(); return; }
+  edBusy('저장하는 중…');
+  edApi('zoneSave', [ED.pin, o]).then(function (r) { if (!r.ok) { alert(r.msg); edForm(row ? edZone(ED.sel) : null, o.loc); return; } ED.sel = null; edLoad(); }).catch(function (e) { alert('저장하지 못했어요: ' + e.message); });
+}
+function edDel(row, how) {
+  if (how === 'del' && !confirm('이 구역을 지울까요? (그 구역에 배치된 작품은 "위치 정하는 중"이 돼요)')) return;
+  if (prm.demo) { var z = ED.zones.filter(function (x) { return x.row === row; })[0]; if (how === 'del') ED.zones.splice(ED.zones.indexOf(z), 1); else z.hidden = how === 'hide'; ED.sel = null; afterLoad(); return; }
+  edBusy('바꾸는 중…');
+  edApi('zoneDel', [ED.pin, row, how]).then(function (r) { if (!r.ok) alert(r.msg); ED.sel = null; edLoad(); }).catch(function (e) { alert(e.message); });
+}
+function edApply() {
+  if (prm.demo) { alert('(미리보기) 실제 화면에서는 여기서 작품번호대로 배치돼요.'); return; }
+  edBusy('확인하는 중…');
+  edApi('zoneApplyWeb', [ED.pin, false]).then(function (r) {
+    if (!r.ok) { alert(r.msg); edHelp(); return; }
+    if (!confirm(r.msg + '\n\n진행할까요?')) { edHelp(); return; }
+    edBusy('배치하는 중…');
+    return edApi('zoneApplyWeb', [ED.pin, true]).then(function (r2) { alert(r2.msg); edLoad(); });
+  }).catch(function (e) { alert(e.message); edHelp(); });
+}
+function demoZones() {
+  var a = [], r = 2; [1, 2].forEach(function (g) { for (var c = 1; c <= 9; c++) a.push({ row: r++, k0: g + '-' + c, name: (g === 1 ? '4층 ' : '3층 ') + g + '-' + c + '반 앞 복도', cap: 6, now: 6, memo: '', nos: '', loc: '', hidden: g === 2 && c === 4, std: true }); });
+  a.push({ row: r++, k0: '열람실', name: '3층 열람실 (태블릿 체험)', cap: 8, now: 8, memo: '', nos: '', loc: '', hidden: false, std: true });
+  a.push({ row: r++, k0: '로비', name: '1층 중앙현관 로비 (이젤)', cap: 50, now: 0, memo: '', nos: '', loc: '', hidden: false, std: true });
+  a.push({ row: r++, k0: '화장실앞', name: '3층 화장실 앞 게시판', cap: 4, now: 0, memo: '게시판 2개', nos: '110-113', loc: '3층 640,940,120,70', hidden: false, std: false });
+  return a;
 }
 
 /* ---------- 📍 위치 고르기 (?pick=1): 새 구역 자리를 누르면 '3층 1234,567'을 알려 줘요 → [전시구역] G열에 붙여 넣기 ---------- */
