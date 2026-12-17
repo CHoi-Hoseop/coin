@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v6</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v8</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">폼보드 사진에서 <b>그림·글자의 모양</b>을 작품 PDF 첫 장과 하나하나 맞춰 보고, <b>제목 글자</b>도 읽어서 몇 번 작품인지 찾아요. 확실하지 않으면 '모르겠다'고 말해요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -80,7 +80,7 @@
 <script>
 var API_URL = 'https://script.google.com/macros/s/AKfycbxBcTW2Pmh0zMAMqXArfnAmiRgTCuyfuoRXJegWzeFzf-a8GzWyjX2aoPSG1CaYIvxV/exec';
 var CV_URL = 'https://cdn.jsdelivr.net/npm/@techstark/opencv-js@4.9.0-release.2/dist/opencv.js';
-var W = [], BYNO = {}, ORI = 'p', PIN = '', CVOK = false, OCR = null, OCRBUSY = null, FROZEN = false;
+var CVFAIL = '', W = [], BYNO = {}, ORI = 'p', PIN = '', CVOK = false, OCR = null, OCRBUSY = null, FROZEN = false;
 function $(id) { return document.getElementById(id); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function api(fn, args) {
@@ -96,7 +96,7 @@ function load() {
   say('작품 목록을 불러오는 중…');
   api('boardThumbs', [PIN, 'list']).then(function (r) {
     if (!r || !r.ok) { say(r ? r.msg : '불러오지 못했어요', true); return; }
-    W = r.works.map(function (w) { var o = { no: w.no, name: w.name, zone: w.zone, t: '', key: norm(w.name) }; BYNO[w.no] = o; return o; });
+    W = r.works.map(function (w) { var o = { no: w.no, name: w.name, zone: w.zone, t: '', key: norm(w.name), pg: grams(w.txt || '') }; BYNO[w.no] = o; return o; });
     $('login').hidden = true; $('app').hidden = false; startCam(); setOri('p');
     loadCv(); loadOcr(); buildThumbs();
   }).catch(function (e) { say(e.server ? '서버 오류: ' + e.message : '불러오지 못했어요: ' + e.message + '\n(서버 Code.gs를 새 버전으로 배포했는지 확인해 주세요)', true); });
@@ -109,13 +109,14 @@ function buildThumbs() {   // 서버에서 작품 그림 만들기 (처음 한 �
       stuck = r.have === last ? stuck + 1 : 0; last = r.have;
       if (r.more && stuck < 3 && ++tries < 80) { build(); return; }
       fetchBuckets(0);
-    }).catch(function (e) { if (!e.server && ++tries < 80) { setTimeout(build, 3000); return; } prog('그림을 준비하지 못했어요 (' + e.message + ') — 글자 읽기와 검색으로 찾아 주세요'); });
+    }).catch(function (e) { if (!e.server && ++tries < 80) { prog('🖼 그림 준비 연결이 끊겨 다시 시도 중 (' + tries + '번째)'); setTimeout(build, 3000); return; } prog('⚠ 그림을 준비하지 못했어요 (' + e.message + ') — 서버 Code.gs를 새 버전으로 배포했는지 확인해 주세요'); });
   })();
 }
 function fetchBuckets(i) {
   if (i >= 8) { prog(''); return; }
   prog('🖼 작품 그림 받는 중 ' + (i + 1) + ' / 8');
   api('boardThumbs', [PIN, i]).then(function (r) {
+    if (!r.thumbs) { prog('⚠ 서버가 옛날 버전이에요 — Code.gs를 붙여 넣고 [배포 관리 → 새 버전]으로 배포해 주세요'); return; }
     Object.keys(r.thumbs || {}).forEach(function (no) { var w = BYNO[no]; if (w) { w.t = r.thumbs[no]; prepImg(w); } });
     fetchBuckets(i + 1);
   }).catch(function () { setTimeout(function () { fetchBuckets(i); }, 2000); });
@@ -125,7 +126,7 @@ function prepImg(w) {
 }
 function countReady() {
   var n = W.filter(function (w) { return w.img; }).length, m = W.filter(function (w) { return w.des; }).length;
-  $('cnt').textContent = '작품 ' + W.length + '개 · 그림 ' + n + '개' + (CVOK ? ' · 모양 비교 준비 ' + m + '개' : ' · 모양 비교 도구 불러오는 중…') + (OCR ? ' · 글자 읽기 ✓' : ' · 글자 읽기 준비 중…');
+  $('cnt').textContent = '작품 ' + W.length + '개 · 그림 ' + n + '개' + (CVOK ? ' · 모양 비교 준비 ' + m + '개' : CVFAIL ? ' · ⚠ 모양 비교 도구 실패: ' + CVFAIL : ' · 모양 비교 도구 불러오는 중…') + (OCR ? ' · 글자 읽기 ✓' : ' · 글자 읽기 준비 중…');
 }
 
 /* ---------- 2) 도구 불러오기: 모양 비교(OpenCV) · 글자 읽기(Tesseract 한국어) ---------- */
@@ -137,7 +138,8 @@ function loadCv() {
     else if (window.cv && window.cv.Mat) done();
     else window.cv.onRuntimeInitialized = function () { done(); };
   };
-  sc.onerror = function () { countReady(); };
+  sc.onerror = function () { CVFAIL = '인터넷 연결 확인'; countReady(); };
+  setTimeout(function () { if (!CVOK && !CVFAIL) { CVFAIL = '2분이 지나도 안 받아짐 — 와이파이에서 새로고침'; countReady(); } }, 120000);
   document.head.appendChild(sc); countReady();
 }
 function loadOcr() {
@@ -269,18 +271,27 @@ function readText(src, x, y, w, h) {
 }
 function norm(t) { return String(t || '').toLowerCase().replace(/[^가-힣a-z0-9]/g, ''); }
 function grams(t) { var g = {}; if (t.length < 2) { if (t) g[t] = 1; return g; } for (var i = 0; i < t.length - 1; i++) g[t.substr(i, 2)] = 1; return g; }
-function ocrScore(txt) {   // 제목의 두 글자 조각이 읽은 글자에 얼마나 들어 있나 (0~1)
-  var O = grams(norm(txt)), out = {};
-  W.forEach(function (w) { var T = grams(w.key), n = 0, hit = 0; for (var g in T) { n++; if (O[g]) hit++; } out[w.no] = n ? hit / n : 0; });
+function ocrScore(txt) {   // ① 제목 조각이 읽은 글자에 얼마나 있나 ② 읽은 글자가 그 작품 PDF 글자와 얼마나 겹치나 (PDF 연결 때 읽어 둔 것)
+  var O = grams(norm(txt)), on = Object.keys(O).length, out = {}, base = [];
+  W.forEach(function (w) {
+    var T = grams(w.key), n = 0, hit = 0; for (var g in T) { n++; if (O[g]) hit++; }
+    var pn = 0, ph = 0; if (on >= 12) for (var g2 in O) { pn++; if (w.pg[g2]) ph++; }
+    w._t = n ? hit / n : 0; w._p = pn ? ph / pn : 0; base.push(w._p);
+  });
+  base.sort(function (a, b) { return a - b; }); var med = base[Math.floor(base.length / 2)] || 0;   // 흔한 낱말(탐구·결과…)로 다 같이 오르는 만큼은 빼기
+  W.forEach(function (w) { var p = Math.max(0, w._p - med) / Math.max(0.15, 1 - med); out[w.no] = Math.max(w._t, Math.min(1, p * 1.6)); });
   return out;
 }
 function render(shape, ocr, txt) {
   var sc = {}, why = {};
   W.forEach(function (w) { sc[w.no] = 0; why[w.no] = []; });
   (shape || []).forEach(function (r) { if (r.inl >= 8) { sc[r.w.no] += Math.min(1, r.inl / 40); why[r.w.no].push('모양 ' + r.inl + '점'); } });
-  if (ocr) W.forEach(function (w) { var o = ocr[w.no]; if (o >= 0.25) { sc[w.no] += o; why[w.no].push('제목 글자 ' + Math.round(o * 100) + '%'); } });
+  if (ocr) W.forEach(function (w) { var o = ocr[w.no]; if (o >= 0.25) { sc[w.no] += o; why[w.no].push((w._t >= o ? '제목 글자 ' : 'PDF 글자 ') + Math.round(o * 100) + '%'); } });
   var list = W.filter(function (w) { return sc[w.no] > 0; }).sort(function (a, b) { return sc[b.no] - sc[a.no]; }).slice(0, 5);
   var box = $('res'); box.innerHTML = '';
+  var nd = W.filter(function (w) { return w.des; }).length, ni = W.filter(function (w) { return w.img; }).length;
+  var why0 = !CVOK ? (CVFAIL ? '모양 비교 도구를 받지 못했어요 (' + CVFAIL + ')' : '모양 비교 도구를 아직 받는 중이에요 (약 10MB)') : !ni ? '작품 그림을 아직 못 받았어요 — 아래 🖼 진행 줄을 봐 주세요' : nd < ni ? '작품 그림 준비 중 (' + nd + ' / ' + ni + ')' : (shape && shape.length === 0) ? '사진에서 모양 특징을 거의 못 찾았어요 (흐리거나 너무 어두움)' : '';
+  if (why0) { var wn = document.createElement('div'); wn.className = 'err'; wn.style.marginBottom = '6px'; wn.textContent = '⚠ 그림으로 비교 못 함: ' + why0; box.appendChild(wn); }
   var a = list[0] && sc[list[0].no], b = list[1] ? sc[list[1].no] : 0, sure = list.length && a >= 0.6 && a - b >= 0.35;
   var tip = document.createElement('div'); tip.className = 's';
   tip.innerHTML = !list.length ? '❓ <b>잘 모르겠어요.</b> 폼보드를 틀에 꽉 차게, 반사광 없이 다시 찍거나 제목 단어로 검색해 주세요.'
