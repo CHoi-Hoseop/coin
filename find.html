@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v4</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v5</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">드라이브에 모아 둔 작품 PDF(작품번호가 연결된 것)의 첫 장 그림과 폼보드 사진을 비교해서 <b>비슷한 작품 5개</b>를 보여 줘요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -97,14 +97,14 @@ function load() {
       if (!r || !r.ok) { say(r ? r.msg : '불러오지 못했어요', true); return; }
       (r.fail || []).forEach(function (n) { fails[n] = 1; });
       $('bar').firstChild.style.width = Math.round(r.have / Math.max(1, r.total) * 100) + '%';
-      say('작품 그림 준비 중… ' + r.have + ' / ' + (r.total - r.noPdf) + (r.noPdf ? '  (PDF 없는 작품 ' + r.noPdf + '개)' : ''));
+      say('✅ 작품 그림 준비 중… ' + r.have + ' / ' + (r.total - r.noPdf) + '  (' + new Date().toLocaleTimeString() + ' 확인)' + (r.noPdf ? '  (PDF 없는 작품 ' + r.noPdf + '개)' : ''));
       stuck = r.have === last ? stuck + 1 : 0; last = r.have;
       if (r.more && stuck < 3 && ++tries < 60) { build(); return; }
       get();
     }).catch(function (e) {
       if (/지원하지 않는 요청/.test(e.message)) { say('서버 코드가 아직 옛날 버전이에요. Apps Script에 새 Code.gs를 넣고 [배포 관리 → 새 버전]으로 배포해 주세요.', true); return; }
       if (e.server) { say('서버 오류: ' + e.message + '\n→ 이 문구를 알려 주세요.', true); return; }
-      if (++tries < 60) { say('잠시 연결이 끊겼어요. 다시 이어서 하는 중… (' + e.message + ')'); setTimeout(build, 2000); return; }
+      if (++tries < 60) { say('잠시 연결이 끊겼어요 (' + tries + '번째 다시 시도 · 지금까지 준비된 그림 ' + Math.max(0, last) + '개)\n까닭: ' + e.message + '\n숫자가 계속 0이면 서버가 옛날 버전일 수 있어요.'); setTimeout(build, 3000); return; }
       say('불러오지 못했어요: ' + e.message, true);
     });
   })();
