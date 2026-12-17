@@ -56,6 +56,7 @@
       </div>
       <div class="row">
         <label>반 <select id="cls" onchange="build()"><option value="">전체</option></select></label>
+        <label>이 학번만 <input id="only" placeholder="예: 2105, 2317, 2408" style="font:inherit;font-size:16px;padding:8px 10px;border:2px solid #d9dbe8;border-radius:10px;width:230px" oninput="build()"></label>
         <label><input type="checkbox" id="brk" checked onchange="build()"> 반이 바뀌면 새 종이에 (나눠 주기 편하게)</label>
         <label>맨 위 글자 <select id="hd" onchange="build()"><option>문화코인</option><option>문화 아고라</option><option value="">(없음)</option></select></label>
       </div>
@@ -94,10 +95,12 @@ function setSize(w, h) { $('w').value = w; $('h').value = h; build(); }
 function build() {
   var W = Math.max(35, Math.min(100, +$('w').value || 50)), H = Math.max(50, Math.min(140, +$('h').value || 75));
   var cols = Math.max(1, Math.floor(200 / W)), rows = Math.max(1, Math.floor(285 / H)), per = cols * rows;
-  var list = CARDS.filter(function (c) { return !$('cls').value || clsOf(c.no) === $('cls').value; });
+  var only = {}, oc = 0; String($('only').value || '').split(/[^0-9가-힣A-Za-z]+/).forEach(function (x) { if (x) { only[x.length === 5 && x.charAt(1) === '0' ? x.charAt(0) + x.slice(2) : x] = 1; oc++; } });   // 빠진 학생만 골라 뽑기
+  var list = CARDS.filter(function (c) { return (!$('cls').value || clsOf(c.no) === $('cls').value) && (!oc || only[c.no] || only[c.name]); });
   // 반이 바뀌면 새 종이
   var groups = [];
-  if ($('brk').checked) { var cur = null; list.forEach(function (c) { var k = clsOf(c.no); if (!cur || cur.k !== k) { cur = { k: k, a: [] }; groups.push(cur); } cur.a.push(c); }); }
+  if ($('brk').checked && !oc) {   // 골라 뽑을 때는 한 장에 모아서
+  var cur = null; list.forEach(function (c) { var k = clsOf(c.no); if (!cur || cur.k !== k) { cur = { k: k, a: [] }; groups.push(cur); } cur.a.push(c); }); }
   else groups.push({ k: '', a: list });
   var box = $('sheets'); box.innerHTML = '';
   // 카드 크기에 맞춘 글자·QR 크기 (mm)
