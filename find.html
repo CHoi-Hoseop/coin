@@ -90,16 +90,31 @@ function say(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'err
 /* ---------- 1) 작품 썸네일 불러오기 (처음 한 번은 드라이브에서 만드느라 1~3분) ---------- */
 function load() {
   var pin = $('pin').value.trim(); if (!pin) return;
-  say('작품 그림을 불러오는 중… (처음 한 번은 1~3분 걸려요)'); $('bar').hidden = false;
-  (function step(n) {
-    api('boardThumbs', [pin]).then(function (r) {
+  say('작품 그림을 준비하는 중… (처음 한 번은 몇 분 걸려요. 창을 닫지 마세요)'); $('bar').hidden = false;
+  var tries = 0, last = -1, stuck = 0, fails = {};
+  (function build() {
+    api('boardThumbs', [pin, 'build']).then(function (r) {
       if (!r || !r.ok) { say(r ? r.msg : '불러오지 못했어요', true); return; }
-      var have = r.works.filter(function (w) { return w.t; }).length;
-      $('bar').firstChild.style.width = Math.round(have / Math.max(1, r.works.length) * 100) + '%';
-      if (r.more && n < 6) { say('작품 그림 만드는 중… ' + have + ' / ' + r.works.length); step(n + 1); return; }
+      (r.fail || []).forEach(function (n) { fails[n] = 1; });
+      $('bar').firstChild.style.width = Math.round(r.have / Math.max(1, r.total) * 100) + '%';
+      say('작품 그림 준비 중… ' + r.have + ' / ' + (r.total - r.noPdf) + (r.noPdf ? '  (PDF 없는 작품 ' + r.noPdf + '개)' : ''));
+      stuck = r.have === last ? stuck + 1 : 0; last = r.have;
+      if (r.more && stuck < 3 && ++tries < 60) { build(); return; }
+      get();
+    }).catch(function (e) {
+      if (/지원하지 않는 요청/.test(e.message)) { say('서버 코드가 아직 옛날 버전이에요. Apps Script에 새 Code.gs를 넣고 [배포 관리 → 새 버전]으로 배포해 주세요.', true); return; }
+      if (++tries < 60) { say('잠시 연결이 끊겼어요. 다시 이어서 하는 중… (' + e.message + ')'); setTimeout(build, 2000); return; }
+      say('불러오지 못했어요: ' + e.message, true);
+    });
+  })();
+  function get() {
+    say('작품 그림을 받는 중…');
+    api('boardThumbs', [pin, 'get']).then(function (r) {
+      if (!r || !r.ok) { say(r ? r.msg : '불러오지 못했어요', true); return; }
+      var nf = Object.keys(fails).length; if (nf) say('그림을 못 만든 작품 ' + nf + '개 (번호·제목 검색으로는 찾을 수 있어요): ' + Object.keys(fails).slice(0, 15).join(', '));
       prep(r.works);
-    }).catch(function (e) { say('불러오지 못했어요: ' + e.message, true); });
-  })(0);
+    }).catch(function (e) { say('받지 못했어요: ' + e.message, true); });
+  }
 }
 function prep(works) {
   var list = works.filter(function (w) { return w.t; }), done = 0;
