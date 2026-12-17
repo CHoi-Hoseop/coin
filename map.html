@@ -43,7 +43,10 @@
   .stage.full .pin span { padding: 6px 10px; font-size: 14px; gap: 4px; }
   .stage.tiny .pin span { font-size: 10.5px; padding: 2px 5px; gap: 2px; border-width: 1.5px; } .stage.tiny .pin b { padding: 0 3px; }
   .pin em { font-style: normal; } .stage:not(.full) .pin .l { display: none; } .stage.full .pin .s { display: none; }
-  .pin.ex span { background: var(--ex); } .pin.bo span { background: var(--bo); } .pin.sp span { background: #0d9488; } .pin.lb span { background: #7c3aed; }
+  .pin.ex span { background: var(--ex); } .pin.bo span { background: var(--bo); } .pin.sp span { background: #0d9488; } .pin.lb span { background: #7c3aed; } .pin.cz span { background: #ea580c; }
+  #pickBar { position: sticky; top: 0; z-index: 50; background: #fff7ed; border: 2px solid #ea580c; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.5; }
+  #pickBar code { font-size: 18px; font-weight: 900; background: #fff; padding: 2px 8px; border-radius: 6px; user-select: all; }
+  .pickDot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ea580c; border: 3px solid #fff; box-shadow: 0 0 0 2px #ea580c; pointer-events: none; z-index: 30; }
   .pin b { background: #fff; color: var(--ink); border-radius: 99px; padding: 0 5px; font-size: .9em; }
   .pin.on span { outline: 4px solid #facc15; animation: bob .9s ease-in-out infinite alternate; } @keyframes bob { to { transform: translateY(-3px); } }
   .pin.empty { opacity: .45; }
@@ -201,6 +204,8 @@ function boothsAt(cls) { return (D.booths || []).filter(function (b) { return b.
 
 /* ---------- 화면 ---------- */
 function start() {
+  (D.zones || []).forEach(function (z) { SPOTS[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name, sub: z.memo || '', cls: 'cz', custom: 1 }; });   // 내가 [전시구역]에 새로 만든 구역
+  if (prm.pick) pickMode();
   if (prm.print) { showPrint(); return; }
   $('upd').textContent = D.t ? new Date(D.t).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' 기준' : '';
   var today = new Date(), d23 = (today.getMonth() === 11 && today.getDate() >= 23);
@@ -223,6 +228,7 @@ function setDay(d, first) {
 function setFloor(f) {
   floor = f;
   Array.prototype.forEach.call(document.querySelectorAll('.floors button'), function (b) { b.classList.toggle('on', b.id === 'fl' + f); });
+  var pd = document.querySelector('.pickDot'); if (pd) pd.remove();
   var im = IMG[f]; $('fimg').src = 'data:image/jpeg;base64,' + im[0]; $('fimg').dataset.w = im[1]; $('fimg').dataset.h = im[2];
   resetZoom(); drawPins(); drawList();
 }
@@ -241,6 +247,7 @@ function drawPins() {
     if (floor === 3 && !Z.dokdo) addPin(SPOTS.dokdo.xy, 'sp', '🇰🇷 독도 부스', null, function () { openZone('dokdo'); }, 'dokdo');
     if (floor === 3 && !Z.reading) addPin(SPOTS.reading.xy, 'sp', '열람실', 0, function () { openZone('reading'); }, 'reading');
     if (floor === 1 && !Z.lobby) addPin(SPOTS.lobby.xy, 'lb', '로비', 0, function () { openZone('lobby'); }, 'lobby');
+    Object.keys(SPOTS).forEach(function (k) { var sp = SPOTS[k]; if (!sp.custom || Z[k] || sp.f !== floor) return; addPin(sp.xy, 'cz', sp.name.replace(/^\d층 /, ''), 0, function () { openZone(k); }, k); });
     $('legend').innerHTML = '🔵 숫자 = 그곳에 전시된 작품 수 · 누르면 작품 목록과 PDF가 나와요';
   } else {
     var seen = {};
@@ -365,6 +372,7 @@ function resetZoom() { S = 1; TX = 0; TY = 0; apply(); }
   });
   function up(e) { delete pts[e.pointerId]; if (Object.keys(pts).length < 2) startD = 0; var p = Object.values(pts); last = p.length ? p[0] : null; setTimeout(function () { if (!Object.keys(pts).length) moved = false; }, 30); }
   box.addEventListener('pointerup', function (e) {
+    if (PICK && !moved && Object.keys(pts).length === 1 && !e.target.closest('.pin')) { pickAt(e); up(e); return; }
     if (!moved && Object.keys(pts).length === 1 && !e.target.closest('.pin')) { var now = Date.now(); if (now - lastTap < 320) { var c = rel(e); if (S > 1.05) resetZoom(); else zoomAt(2.2, c[0], c[1]); lastTap = 0; } else lastTap = now; }
     up(e);
   });
@@ -436,15 +444,34 @@ function buildPrint() {
   $('pMsg').textContent = n + '장을 만들었어요. 아래 미리보기를 확인하고 [인쇄하기]를 누르세요.';
 }
 
+/* ---------- 📍 위치 고르기 (?pick=1): 새 구역 자리를 누르면 '3층 1234,567'을 알려 줘요 → [전시구역] G열에 붙여 넣기 ---------- */
+var PICK = false;
+function pickMode() {
+  PICK = true; day = 22;
+  var bar = document.createElement('div'); bar.id = 'pickBar';
+  bar.innerHTML = '<b>📍 위치 고르기</b> — 층을 고르고, 새 구역을 놓을 자리를 <b>한 번 톡</b> 누르세요. (확대는 두 손가락·휠·＋ 버튼)<br>위치: <code id="pickTxt">아직 안 골랐어요</code> <button id="pickCopy" style="margin-left:6px">복사</button><br><small>복사한 글자를 [전시구역] 시트의 그 구역 줄 <b>G열(지도 위치)</b>에 붙여 넣으세요.</small>';
+  var mb = $('mapbox'); mb.parentNode.insertBefore(bar, mb);
+  $('pickCopy').onclick = function () { var t = $('pickTxt').textContent; try { navigator.clipboard.writeText(t); this.textContent = '복사됨 ✓'; } catch (e) { prompt('복사하세요', t); } };
+}
+function pickAt(e) {
+  var im = IMG[floor], r = $('fimg').getBoundingClientRect();
+  var x = Math.round((e.clientX - r.left) / r.width * im[1] + (im[3] || 0)), y = Math.round((e.clientY - r.top) / r.height * im[2] + (im[4] || 0));
+  var t = floor + '층 ' + x + ',' + y; $('pickTxt').textContent = t; $('pickCopy').textContent = '복사';
+  var d = document.querySelector('.pickDot') || document.createElement('div'); d.className = 'pickDot';
+  d.style.left = ((x - (im[3] || 0)) / im[1] * 100) + '%'; d.style.top = ((y - (im[4] || 0)) / im[2] * 100) + '%'; $('stage').appendChild(d);
+  try { navigator.clipboard.writeText(t); $('pickCopy').textContent = '복사됨 ✓'; } catch (err) {}
+}
+
 /* ---------- 미리보기용 가짜 자료 (?demo=1) ---------- */
 function demoData() {
   var T = ['미세플라스틱은 어디서 올까', '우리 동네 소음 지도', '급식 잔반 줄이기 프로젝트', '원자력 에너지의 이용', '고등학생 수면과 집중력', '독도의 생태계', 'AI로 분리수거 돕기', '지역 상권의 변화', '빛의 굴절 실험', '청소년 SNS 사용 습관', '전통 매듭 만들기', '학교 텃밭 기록'];
   var O = ['과학 동아리 사이언스랩', '사회탐구 동아리', '2학년 3반', '수학 교과', '1학년 5반', '환경 동아리 그린'], W = [], k = 1;
   function add(z, n) { for (var i = 0; i < n; i++) { W.push({ no: k, name: T[k % T.length] + (k > 12 ? ' ' + Math.ceil(k / 12) : ''), desc: O[k % O.length] + ' · 탐구 결과를 A2 포스터로 정리했어요', z: z, pdf: k % 4 ? 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz012345/view' : '' }); k++; } }
   for (var c = 1; c <= 9; c++) { add('1-' + c, 6); add('2-' + c, 6); }
+  if (prm.cz) add('c30', 4);   // 새 구역 미리보기
   add('reading', 8); add('lobby', 6);
   var B = [['1-2', '떡볶이 공방', '먹거리', [['떡볶이', 300], ['어묵', 200]]], ['1-5', '방탈출 1-5', '게임·체험', [['입장', 500], ['탈출 성공 보상', -200]]], ['1-8', '추억의 오락실', '게임·체험', [['한 판', 200]]], ['2-1', '인생네컷', '전시·공연', [['사진 1장', 300]]], ['2-3', '카페 2-3', '먹거리', [['핫초코', 300], ['쿠키', 200]]], ['2-7', '귀신의 집', '게임·체험', [['입장', 400]]], ['3-4', '보드게임 카페', '게임·체험', [['30분', 300]]], ['3-6', '타로 상담소', '기타', [['한 번 보기', 300], ['직접입력', 0]]]];
-  return { ok: true, t: Date.now(), works: W, booths: B.map(function (b) { return { name: b[0] + ' ' + b[1], cls: b[0], type: b[2], intro: b[1] + '에서 즐거운 시간을 보내세요! 반 친구들이 직접 준비했어요.', progs: b[3].map(function (p) { return { n: p[0], p: p[1] }; }) }; }),
+  return { ok: true, t: Date.now(), zones: prm.cz ? [{ key: 'c30', k0: '중앙복도', name: '3층 중앙 복도', f: 3, x: 900, y: 700, memo: '' }] : [], works: W, booths: B.map(function (b) { return { name: b[0] + ' ' + b[1], cls: b[0], type: b[2], intro: b[1] + '에서 즐거운 시간을 보내세요! 반 친구들이 직접 준비했어요.', progs: b[3].map(function (p) { return { n: p[0], p: p[1] }; }) }; }),
     talentStart: '13:30', talents: [{ no: 1, team: '블루밍', type: '노래', what: '좋은 밤 좋은 꿈', min: 4, cum: 4 }, { no: 2, team: '2-3 댄스크루', type: '댄스', what: '아이돌 메들리', min: 5, cum: 9 }, { no: 3, team: '밴드 소리샘', type: '악기·밴드', what: '록 메들리', min: 6, cum: 15 }],
     talks: [{ slot: '12/22(화) 오전', ord: 1, kind: '발표', title: '고등학생 수면과 집중력', org: '과학 동아리' }, { slot: '12/22(화) 오전', ord: 2, kind: '실패 이야기', title: '세 번 망한 앱 개발', org: '정보 동아리' }] };
 }
