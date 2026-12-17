@@ -187,6 +187,7 @@ function zoneOfWork(w) { return w.z || ''; }
 function exZones() {   // 전시 구역 → 작품 목록
   var m = {};
   (D.works || []).forEach(function (w) { var z = zoneOfWork(w) || 'none'; (m[z] = m[z] || []).push(w); });
+  Object.keys(m).forEach(function (k) { m[k].sort(function (a, b) { return (+a.no || 0) - (+b.no || 0); }); });   // 작품번호 순서대로
   return m;
 }
 function zoneFloor(z) { var m = /^(\d)-(\d)$/.exec(z); if (m) return GRADE_FLOOR[m[1]]; return SPOTS[z] ? SPOTS[z].f : 0; }
