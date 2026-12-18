@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v8</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v9</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">폼보드 사진에서 <b>그림·글자의 모양</b>을 작품 PDF 첫 장과 하나하나 맞춰 보고, <b>제목 글자</b>도 읽어서 몇 번 작품인지 찾아요. 확실하지 않으면 '모르겠다'고 말해요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -96,9 +96,15 @@ function load() {
   say('작품 목록을 불러오는 중…');
   api('boardThumbs', [PIN, 'list']).then(function (r) {
     if (!r || !r.ok) { say(r ? r.msg : '불러오지 못했어요', true); return; }
-    W = r.works.map(function (w) { var o = { no: w.no, name: w.name, zone: w.zone, t: '', key: norm(w.name), pg: grams(w.txt || '') }; BYNO[w.no] = o; return o; });
+    W = r.works.map(function (w) { var o = { no: w.no, name: w.name, zone: w.zone, t: '', tl: w.tl || 0, key: norm(w.name), pg: grams(w.txt || '') }; BYNO[w.no] = o; return o; });
     $('login').hidden = true; $('app').hidden = false; startCam(); setOri('p');
-    loadCv(); loadOcr(); buildThumbs();
+    loadCv(); loadOcr();
+    idbGet().then(function (st) {   // 휴대폰에 저장해 둔 그림이 있으면 그대로 쓰기 (다시 안 받음)
+      var hit = 0; W.forEach(function (w) { var c = st[w.no]; if (c && w.tl && c.length === w.tl) { w.t = c; prepImg(w); hit++; } });
+      var need = W.filter(function (w) { return !w.t; }).length;
+      if (need === 0 && hit) { prog('📦 저장해 둔 그림 ' + hit + '개로 바로 시작해요'); return; }
+      buildThumbs();
+    });
   }).catch(function (e) { say(e.server ? '서버 오류: ' + e.message : '불러오지 못했어요: ' + e.message + '\n(서버 Code.gs를 새 버전으로 배포했는지 확인해 주세요)', true); });
 }
 function buildThumbs() {   // 서버에서 작품 그림 만들기 (처음 한 번 몇 분) → 8묶음으로 받기
@@ -113,7 +119,7 @@ function buildThumbs() {   // 서버에서 작품 그림 만들기 (처음 한 �
   })();
 }
 function fetchBuckets(i) {
-  if (i >= 8) { prog(''); return; }
+  if (i >= 8) { prog(''); idbPut(); return; }
   prog('🖼 작품 그림 받는 중 ' + (i + 1) + ' / 8');
   api('boardThumbs', [PIN, i]).then(function (r) {
     if (!r.thumbs) { prog('⚠ 서버가 옛날 버전이에요 — Code.gs를 붙여 넣고 [배포 관리 → 새 버전]으로 배포해 주세요'); return; }
@@ -128,6 +134,11 @@ function countReady() {
   var n = W.filter(function (w) { return w.img; }).length, m = W.filter(function (w) { return w.des; }).length;
   $('cnt').textContent = '작품 ' + W.length + '개 · 그림 ' + n + '개' + (CVOK ? ' · 모양 비교 준비 ' + m + '개' : CVFAIL ? ' · ⚠ 모양 비교 도구 실패: ' + CVFAIL : ' · 모양 비교 도구 불러오는 중…') + (OCR ? ' · 글자 읽기 ✓' : ' · 글자 읽기 준비 중…');
 }
+
+/* 휴대폰 안 저장소(IndexedDB)에 그림 보관 — 다음에 열 때 다시 안 받아요 */
+function idb() { return new Promise(function (ok, no) { try { var q = indexedDB.open('boardfind', 1); q.onupgradeneeded = function () { q.result.createObjectStore('kv'); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; } catch (e) { no(e); } }); }
+function idbGet() { return idb().then(function (db) { return new Promise(function (ok) { var r = db.transaction('kv').objectStore('kv').get('thumbs'); r.onsuccess = function () { ok(r.result || {}); }; r.onerror = function () { ok({}); }; }); }).catch(function () { return {}; }); }
+function idbPut() { var o = {}; W.forEach(function (w) { if (w.t) o[w.no] = w.t; }); idb().then(function (db) { db.transaction('kv', 'readwrite').objectStore('kv').put(o, 'thumbs'); }).catch(function () {}); }
 
 /* ---------- 2) 도구 불러오기: 모양 비교(OpenCV) · 글자 읽기(Tesseract 한국어) ---------- */
 function loadCv() {
