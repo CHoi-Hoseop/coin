@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v9</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v10</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">폼보드 사진에서 <b>그림·글자의 모양</b>을 작품 PDF 첫 장과 하나하나 맞춰 보고, <b>제목 글자</b>도 읽어서 몇 번 작품인지 찾아요. 확실하지 않으면 '모르겠다'고 말해요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -100,7 +100,8 @@ function load() {
     $('login').hidden = true; $('app').hidden = false; startCam(); setOri('p');
     loadCv(); loadOcr();
     idbGet().then(function (st) {   // 휴대폰에 저장해 둔 그림이 있으면 그대로 쓰기 (다시 안 받음)
-      var hit = 0; W.forEach(function (w) { var c = st[w.no]; if (c && w.tl && c.length === w.tl) { w.t = c; prepImg(w); hit++; } });
+      var hit = 0; W.forEach(function (w) { var c = st[w.no]; if (c && (w.tl ? c.length === w.tl : w.has !== false)) {   // 서버가 그림 크기를 안 알려 줘도(옛 서버) 저장본을 그대로 씀
+        w.t = c; prepImg(w); hit++; } });
       var need = W.filter(function (w) { return !w.t; }).length;
       if (need === 0 && hit) { prog('📦 저장해 둔 그림 ' + hit + '개로 바로 시작해요'); return; }
       buildThumbs();
