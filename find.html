@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v10</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v11</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">폼보드 사진에서 <b>그림·글자의 모양</b>을 작품 PDF 첫 장과 하나하나 맞춰 보고, <b>제목 글자</b>도 읽어서 몇 번 작품인지 찾아요. 확실하지 않으면 '모르겠다'고 말해요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -70,7 +70,7 @@
     <div>
       <div style="display:flex;gap:8px;margin-bottom:10px"><input type="search" id="q" placeholder="번호·제목으로 찾기 (예: 12, 미세먼지)" style="flex:1" oninput="search()"></div>
       <div class="res" id="res"><div class="s">📸 찾기를 누르면 여기에 비슷한 작품이 나와요. 맨 위(노란 테두리)가 가장 비슷한 작품이에요.</div></div>
-      <div class="s" id="cnt" style="margin-top:8px"></div><div class="s" id="prog" style="margin-top:4px;color:#7dd3fc"></div>
+      <div class="s" id="cnt" style="margin-top:8px"></div><button class="w" style="margin-top:8px;font-size:14px;padding:8px 12px" onclick="idbClear()">🔄 저장된 그림 지우고 다시 받기</button><div class="s" id="prog" style="margin-top:4px;color:#7dd3fc"></div>
     </div>
   </div>
 </div>
@@ -100,7 +100,8 @@ function load() {
     $('login').hidden = true; $('app').hidden = false; startCam(); setOri('p');
     loadCv(); loadOcr();
     idbGet().then(function (st) {   // 휴대폰에 저장해 둔 그림이 있으면 그대로 쓰기 (다시 안 받음)
-      var hit = 0; W.forEach(function (w) { var c = st[w.no]; if (c && (w.tl ? c.length === w.tl : w.has !== false)) {   // 서버가 그림 크기를 안 알려 줘도(옛 서버) 저장본을 그대로 씀
+      var hit = 0; W.forEach(function (w) { var c = st[w.no]; c = c && typeof c === 'object' && c.n === w.name ? c.t : null;   // 번호가 바뀌었을 수 있어서 '번호+제목'이 같을 때만 저장본 사용
+      if (c && (w.tl ? c.length === w.tl : w.has !== false)) {   // 서버가 그림 크기를 안 알려 줘도(옛 서버) 저장본을 그대로 씀
         w.t = c; prepImg(w); hit++; } });
       var need = W.filter(function (w) { return !w.t; }).length;
       if (need === 0 && hit) { prog('📦 저장해 둔 그림 ' + hit + '개로 바로 시작해요'); return; }
@@ -139,7 +140,11 @@ function countReady() {
 /* 휴대폰 안 저장소(IndexedDB)에 그림 보관 — 다음에 열 때 다시 안 받아요 */
 function idb() { return new Promise(function (ok, no) { try { var q = indexedDB.open('boardfind', 1); q.onupgradeneeded = function () { q.result.createObjectStore('kv'); }; q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; } catch (e) { no(e); } }); }
 function idbGet() { return idb().then(function (db) { return new Promise(function (ok) { var r = db.transaction('kv').objectStore('kv').get('thumbs'); r.onsuccess = function () { ok(r.result || {}); }; r.onerror = function () { ok({}); }; }); }).catch(function () { return {}; }); }
-function idbPut() { var o = {}; W.forEach(function (w) { if (w.t) o[w.no] = w.t; }); idb().then(function (db) { db.transaction('kv', 'readwrite').objectStore('kv').put(o, 'thumbs'); }).catch(function () {}); }
+function idbClear() {   // 🔄 저장된 그림 지우고 처음부터 다시 받기
+  if (!confirm('휴대폰에 저장된 작품 그림을 지우고 서버에서 다시 받을까요?')) return;
+  idb().then(function (db) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('thumbs'); tx.oncomplete = function () { location.reload(); }; }).catch(function () { location.reload(); });
+}
+function idbPut() { var o = {}; W.forEach(function (w) { if (w.t) o[w.no] = { t: w.t, n: w.name }; }); idb().then(function (db) { db.transaction('kv', 'readwrite').objectStore('kv').put(o, 'thumbs'); }).catch(function () {}); }
 
 /* ---------- 2) 도구 불러오기: 모양 비교(OpenCV) · 글자 읽기(Tesseract 한국어) ---------- */
 function loadCv() {
