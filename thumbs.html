@@ -36,7 +36,12 @@
       <div class="miss" id="miss"></div>
     </div>
     <div class="box">
-      <b>② PDF 파일 고르기</b>
+      <b>② ☁ 드라이브에서 바로 가져오기 (추천)</b>
+      <div class="s">다운로드 없이, 그림이 없는 작품의 PDF를 서버가 드라이브에서 조금씩 보내 주면 이 컴퓨터가 그림으로 바꿔 올려요. 큰 PDF는 한 개에 10~30초 걸려요 — 창을 켜 두세요.</div>
+      <div style="margin-top:10px"><button class="g" id="cloudBtn" onclick="cloud()">☁ 드라이브에서 가져와 그림 만들기</button></div>
+    </div>
+    <div class="box">
+      <b>③ (또는) 내 컴퓨터의 PDF 파일 고르기</b>
       <div class="s">드라이브의 PDF 폴더를 <b>다운로드</b>(폴더 오른쪽 클릭 → 다운로드 → zip 풀기)한 뒤, 그 안의 PDF를 <b>모두 선택</b>(Ctrl+A)하세요.<br>파일 이름이 <b>작품번호로 시작</b>해야 해요 (예: <code>12_제목_2315 홍길동.pdf</code>) — [📎 PDF 링크 자동 연결]을 하면 그렇게 돼 있어요. 위 목록에 있는 번호만 처리해요.</div>
       <div style="margin-top:10px"><label class="btn g">📂 PDF 고르기<input type="file" id="files" accept="application/pdf,.pdf" multiple hidden onchange="go(this.files)"></label>
         <label style="margin-left:8px;font-size:14px"><input type="checkbox" id="all"> 그림이 이미 있는 작품도 다시 만들기</label></div>
@@ -68,6 +73,41 @@ function drawMiss() {
   NEED = {}; var box = $('miss'); box.innerHTML = '';
   WORKS.forEach(function (w) { if (!w.has) { NEED[w.no] = 1; var sp = document.createElement('span'); sp.id = 'm' + w.no; sp.textContent = w.no; sp.title = w.name; box.appendChild(sp); } });
   var n = Object.keys(NEED).length; $('missCnt').textContent = n ? '— ' + n + '개' : '— 없음 ✅ (모두 그림이 있어요)';
+}
+function b64ToBytes(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function fetchPdf(no, onp) {   // 6MB씩 받아서 이어 붙이기
+  var parts = [], got = 0, total = 0;
+  return (function more(start) {
+    return api('pdfChunk', [PIN, no, start]).then(function (r) {
+      if (!r || !r.ok) throw new Error(r ? r.msg : '읽기 실패');
+      var u = b64ToBytes(r.data); parts.push(u); got += u.length; total = r.total || got; onp && onp(got, total);
+      if (got < total && u.length > 0) return more(got);
+      var all = new Uint8Array(got), o = 0; parts.forEach(function (p) { all.set(p, o); o += p.length; }); return all;
+    });
+  })(0);
+}
+function renderBytes(bytes) {
+  return pdfjsLib.getDocument({ data: bytes }).promise.then(function (doc) { return doc.getPage(1).then(function (pg) {
+    var v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 400 / v.width }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    return pg.render({ canvasContext: x, viewport: vp }).promise.then(function () { doc.destroy(); return c.toDataURL('image/jpeg', 0.8); });
+  }); });
+}
+function cloud() {
+  if (!window.pdfjsLib) { $('msg').innerHTML = '<span class="err">PDF 도구를 받지 못했어요. 새로고침해 주세요.</span>'; return; }
+  var all = $('all').checked, nos = WORKS.filter(function (w) { return all || NEED[w.no]; }).map(function (w) { return w.no; });
+  if (!nos.length) { $('msg').textContent = '그림이 없는 작품이 없어요 ✅'; return; }
+  $('cloudBtn').disabled = true; var i = 0, saved = 0, fail = [];
+  (function next() {
+    if (i >= nos.length) { $('bar').style.width = '100%'; $('cloudBtn').disabled = false; $('msg').innerHTML = '✅ ' + saved + '개 그림을 올렸어요.' + (fail.length ? '<br><span class="err">못 한 것: ' + esc(fail.join(' · ')) + '</span>' : '') + '<br>이제 휴대폰에서 폼보드 찾기를 새로고침하세요.'; return; }
+    var no = nos[i];
+    fetchPdf(no, function (g, t) { $('msg').textContent = (i + 1) + ' / ' + nos.length + ' · ' + no + '번 PDF 받는 중… ' + Math.round(g / 1048576) + ' / ' + Math.round(t / 1048576) + 'MB'; })
+      .then(renderBytes).then(function (d) {
+        var g = document.createElement('div'); g.innerHTML = '<b>' + no + '</b><img src="' + d + '">'; $('grid').appendChild(g);
+        var o = {}; o[no] = d; return api('thumbsPut', [PIN, o]).then(function (r) { if (r && r.ok && r.saved) { saved++; var e = $('m' + no); if (e) e.className = 'ok'; } else fail.push(no + '번 저장 실패'); });
+      }).catch(function (e) { fail.push(no + '번 (' + e.message + ')'); })
+      .then(function () { i++; $('bar').style.width = Math.round(i / nos.length * 100) + '%'; next(); });
+  })();
 }
 function pdfNo(name) { var m = /^\s*(?:작품\s*|no\.?\s*|#)?0*(\d{1,3})(?!\d)/i.exec(name); return m ? +m[1] : 0; }
 function render(file) {
