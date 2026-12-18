@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v11</small></header>
+<header><h1>📷 폼보드 찾기 <small>— 카메라를 대면 몇 번 작품인지 알려 줘요</small></h1><small id="ver" style="background:#fde047;color:#000;border-radius:999px;padding:2px 10px;font-weight:900">v12</small></header>
 <div class="wrap">
   <div class="box" id="login">
     <div class="s">폼보드 사진에서 <b>그림·글자의 모양</b>을 작품 PDF 첫 장과 하나하나 맞춰 보고, <b>제목 글자</b>도 읽어서 몇 번 작품인지 찾아요. 확실하지 않으면 '모르겠다'고 말해요.<br>먼저 시트 메뉴 <b>[행사 중 &gt; 📎 작품 PDF 링크 자동 연결]</b>을 해 두어야 해요.</div>
@@ -109,23 +109,30 @@ function load() {
     });
   }).catch(function (e) { say(e.server ? '서버 오류: ' + e.message : '불러오지 못했어요: ' + e.message + '\n(서버 Code.gs를 새 버전으로 배포했는지 확인해 주세요)', true); });
 }
-function buildThumbs() {   // 서버에서 작품 그림 만들기 (처음 한 번 몇 분) → 8묶음으로 받기
-  var tries = 0, last = -1, stuck = 0;
+var ROUND = 0, LEFT = 0;
+function buildThumbs() {   // 서버에서 작품 그림 만들기 (처음 한 번 몇 분) → 8묶음으로 받기 → 남은 게 있으면 잠시 뒤 자동으로 또
+  var tries = 0, last = -1, stuck = 0; ROUND++;
   (function build() {
     api('boardThumbs', [PIN, 'build']).then(function (r) {
       prog('🖼 그림 준비 ' + r.have + ' / ' + (r.total - r.noPdf) + ' (서버) — 준비되는 동안에도 📸 찾기는 글자로 돼요');
       stuck = r.have === last ? stuck + 1 : 0; last = r.have;
+      LEFT = r.more ? (r.total - r.noPdf - r.have) : 0;
       if (r.more && stuck < 3 && ++tries < 80) { build(); return; }
       fetchBuckets(0);
     }).catch(function (e) { if (!e.server && ++tries < 80) { prog('🖼 그림 준비 연결이 끊겨 다시 시도 중 (' + tries + '번째)'); setTimeout(build, 3000); return; } prog('⚠ 그림을 준비하지 못했어요 (' + e.message + ') — 서버 Code.gs를 새 버전으로 배포했는지 확인해 주세요'); });
   })();
 }
 function fetchBuckets(i) {
-  if (i >= 8) { prog(''); idbPut(); return; }
+  if (i >= 8) {
+    idbPut();
+    if (LEFT > 0 && ROUND < 12) { prog('🖼 남은 그림 ' + LEFT + '개 — 1분 뒤 자동으로 이어서 만들어요 (이 화면을 켜 두세요). 지금 있는 그림으로 📸 찾기는 바로 돼요'); setTimeout(buildThumbs, 60000); }
+    else prog(LEFT > 0 ? '🖼 그림 ' + LEFT + '개는 아직 못 만들었어요 — 나중에 다시 열면 이어서 만들어요' : '');
+    return;
+  }
   prog('🖼 작품 그림 받는 중 ' + (i + 1) + ' / 8');
   api('boardThumbs', [PIN, i]).then(function (r) {
     if (!r.thumbs) { prog('⚠ 서버가 옛날 버전이에요 — Code.gs를 붙여 넣고 [배포 관리 → 새 버전]으로 배포해 주세요'); return; }
-    Object.keys(r.thumbs || {}).forEach(function (no) { var w = BYNO[no]; if (w) { w.t = r.thumbs[no]; prepImg(w); } });
+    Object.keys(r.thumbs || {}).forEach(function (no) { var w = BYNO[no]; if (w && w.t !== r.thumbs[no]) { w.t = r.thumbs[no]; if (w.des) { try { w.des.delete(); } catch (e) {} w.des = null; } prepImg(w); } });
     fetchBuckets(i + 1);
   }).catch(function () { setTimeout(function () { fetchBuckets(i); }, 2000); });
 }
