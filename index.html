@@ -613,7 +613,7 @@ function gateOk(leaveFs) {
   else { $('gmsg').innerText = 'PIN이 달라요'; $('gpin').value = ''; }
 }
 
-/* ---------- 오프라인 임시저장 대기열 (발표장 · 시간제 근로) ---------- */
+/* ---------- 오프라인 임시저장 대기열 (발표장 · 시간제 근로 · 부스 결제) ---------- */
 var Q_KEY = 'coinQ', Q = [], flushing = false;
 try { Q = JSON.parse(localStorage.getItem(Q_KEY) || '[]') || []; } catch (e) { Q = []; }
 function newQid() { var r = ''; for (var i = 0; i < 5; i++) r += Math.floor(Math.random() * 36).toString(36); return ('Q' + Date.now().toString(36) + r).toUpperCase(); }
@@ -755,6 +755,7 @@ function hallLike() {
 function submit(id) {
   if (mode === 'hall' && target.team) { submitTeamLike(id); return; }
   if (mode === 'hall' || (mode === 'wage' && target.task === CLOCK_NAME)) { submitPipe(id); return; }   // 발표장·시간제 근로는 오프라인 임시저장 가능
+  if (mode === 'booth') { submitBooth(id); return; }   // 부스 결제도 와이파이가 끊기면 임시저장 → 연결되면 자동 결제
   busy = true; hideUndo(); waitPop(id);
   var my = ++seq, done = false, label = devLabel(), m = mode;
   var timer = setTimeout(function () { if (!done) { done = true; busy = false; feedback(false); popup({ lv: 'warn', ic: '⏱', title: '응답이 늦어요', note: '처리 여부를 [거래내역]에서 확인하고\n필요하면 다시 스캔하세요', ms: 5000 }); } }, 25000);
@@ -762,6 +763,25 @@ function submit(id) {
     .withSuccessHandler(function (r) { if (done || my !== seq) return; done = true; clearTimeout(timer); onResult(r, id, m); })
     .withFailureHandler(function () { if (done || my !== seq) return; done = true; clearTimeout(timer); busy = false; feedback(false); popup({ lv: 'err', ic: '📡', title: '통신 오류', note: '처리되었는지 확인한 뒤\n다시 스캔하세요', ms: 4500 }); })
     .processScan({ pin: pin, mode: mode, studentId: id, target: payload(), device: label });
+}
+// 부스 결제: 평소에는 결과(잔액)를 기다려 보여 주고, 와이파이가 끊기거나 12초 넘게 응답이 없으면 기기에 임시 저장했다가 연결되면 자동 결제
+// (같은 결제가 두 번 빠져나가지 않도록 요청마다 번호(qid)를 붙여 보내요. 잔액이 모자라면 나중에 [동기화실패] 시트에 기록돼요)
+function submitBooth(id) {
+  busy = true; hideUndo(); waitPop(id);
+  var my = ++seq, done = false, m = mode, qid = newQid(), req = { mode: m, studentId: id, target: payload(), device: devLabel(), qid: qid, ts: Date.now() };
+  function toQueue(why) {
+    if (done) return; done = true; clearTimeout(timer); busy = false;
+    qAdd(req); feedback(true);
+    var amt = req.target.program === '직접입력' ? req.target.amount : ((boot.booths.filter(function (b) { return b.program === req.target.program; })[0] || {}).price || 0);
+    popup({ lv: 'warn', ic: '📥', title: '임시 저장됨 (' + why + ')', name: nameOf(id), note: (amt > 0 ? amt + 'C 결제는 ' : '') + '와이파이가 연결되면 자동으로 처리돼요\n태블릿을 끄지 말고 그대로 두세요', ms: 3200 });
+    if (m === 'booth' && target.program === '직접입력') { target.amount = 0; renderCfg(); }
+  }
+  var timer = setTimeout(function () { toQueue('응답 지연'); }, 12000);
+  if (navigator.onLine === false) { toQueue('오프라인'); return; }
+  google.script.run
+    .withSuccessHandler(function (r) { clearTimeout(timer); if (done || my !== seq) { if (done) qRemove(qid); return; } done = true; qRemove(qid); onResult(r, id, m); })
+    .withFailureHandler(function () { if (my !== seq && done) return; toQueue('통신 끊김'); })
+    .processScan({ pin: pin, mode: req.mode, studentId: id, target: req.target, device: req.device, qid: qid, ts: req.ts });
 }
 // 발표장: 결과를 기다리지 않고 다음 학생을 바로 찍을 수 있게 처리. 연결이 끊기면 기기에 임시 저장했다가 나중에 자동 전송
 var CLOCK_NAME = '⏱ 시간제 근로';
