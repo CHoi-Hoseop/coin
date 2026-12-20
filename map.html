@@ -44,6 +44,8 @@
   .stage.tiny .pin span { font-size: 10.5px; padding: 2px 5px; gap: 2px; border-width: 1.5px; } .stage.tiny .pin b { padding: 0 3px; }
   .pin em { font-style: normal; } .stage:not(.full) .pin .l { display: none; } .stage.full .pin .s { display: none; }
   .pin.ex span { background: var(--ex); } .pin.bo span { background: var(--bo); } .pin.sp span { background: #0d9488; } .pin.lb span { background: #7c3aed; }
+  .pin.edgeR { transform: translate(-88%, -50%) scale(var(--k, 1)); transform-origin: 88% 50%; }
+  .pin.edgeL { transform: translate(-12%, -50%) scale(var(--k, 1)); transform-origin: 12% 50%; }
   .pin.lead { transform: translateX(-50%); width: 0; border-left: 2px dashed #f97316; z-index: 1; pointer-events: none; cursor: default; }
   .pin.lead i { position: absolute; left: -5px; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #f97316; border: 2px solid #fff; } .pin.cz span { background: #ea580c; }
   .zr { position: absolute; border: 2px solid #ea580c; background: rgba(234,88,12,.16); border-radius: 6px; pointer-events: none; z-index: 2; }
@@ -257,7 +259,8 @@ function addLead(a, b) {   // 교실 자리(점) → 핀까지 가는 가는 선
 }
 function addPin(xy, cls, label, count, onclick, key, shortLabel) {
   var im = IMG[floor], p = document.createElement('button');   // im = [그림, 폭, 높이, 잘라낸 왼쪽, 잘라낸 위쪽]
-  p.className = 'pin ' + cls + (count === 0 ? ' empty' : ''); p.dataset.key = key;
+  var rx = (xy[0] - (im[3] || 0)) / im[1];   // 지도 오른쪽·왼쪽 끝 핀은 이름표가 안쪽으로 펼쳐지게 (잘림 방지)
+  p.className = 'pin ' + cls + (count === 0 ? ' empty' : '') + (rx > 0.84 ? ' edgeR' : rx < 0.12 ? ' edgeL' : ''); p.dataset.key = key;
   p.style.left = ((xy[0] - (im[3] || 0)) / im[1] * 100) + '%'; p.style.top = ((xy[1] - (im[4] || 0)) / im[2] * 100) + '%';
   p.innerHTML = '<span><em class="s">' + esc(shortLabel || label) + '</em><em class="l">' + esc(label) + '</em>' + (count !== null ? '<b>' + count + '</b>' : '') + '</span>';
   p.onclick = function (e) { e.stopPropagation(); if (moved) return; onclick(); }; $('stage').appendChild(p);
