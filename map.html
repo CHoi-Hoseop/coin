@@ -234,7 +234,9 @@ function start() {
 function setDay(d, first) {
   day = d; $('d22').classList.toggle('on', d === 22); $('d23').classList.toggle('on', d === 23);
   $('q').value = ''; $('hits').hidden = true; $('q').placeholder = d === 22 ? '작품 번호·제목 찾기 (예: 15, 미세먼지)' : '부스 이름·메뉴 찾기 (예: 떡볶이, 2-3)';
-  var fl = EDIT ? [4, 3, 2, 1] : d === 22 ? [4, 3].concat(Object.keys(SPOTS).some(function (k) { return SPOTS[k].custom && SPOTS[k].f === 2; }) ? [2] : []).concat([1]) : [4, 3, 2];
+  var onF = function (f) { return Object.keys(SPOTS).some(function (k) { return SPOTS[k].custom && SPOTS[k].f === f; }); };
+  var lobbyUsed = !HIDE.lobby || (D.works || []).some(function (w) { return zoneOfWork(w) === 'lobby'; });   // 로비를 숨기고 작품도 없으면 1층 탭을 빼요
+  var fl = EDIT ? [4, 3, 2, 1] : (D.floors && D.floors[d] && D.floors[d].length) ? D.floors[d].slice() : d === 22 ? [4, 3].concat(onF(2) ? [2] : []).concat(lobbyUsed || onF(1) ? [1] : []) : [4, 3, 2];   // [설정] 지도층_22일/23일이 있으면 그대로
   var fb = $('floors'); fb.innerHTML = '';
   fl.forEach(function (f) { var b = document.createElement('button'); b.id = 'fl' + f; b.innerHTML = esc(FLOOR_NM[f]) + '<i>' + esc(d === 22 && f === 3 ? '2학년·열람실' : FLOOR_SUB[f]) + '</i>'; b.onclick = function () { setFloor(f); }; fb.appendChild(b); });
   var h = document.createElement('button'); h.className = 'hall'; h.id = 'flH'; h.innerHTML = '🎤 강당<i>' + (d === 22 ? '발표' : '끼') + '</i>'; h.onclick = openHall; fb.appendChild(h);
@@ -495,12 +497,21 @@ function buildPrint() {
 }
 
 /* ---------- 🖱 구역 편집기 (?edit=1 · 컴퓨터용 · 운영 PIN) ---------- */
-var ED = { pin: '', zones: [], sel: null, loc: '' };
+var ED = { pin: '', zones: [], sel: null, loc: '', floors: {} };
+function edFloor(d, f) {
+  var cur = (ED.floors[d] || (d === 22 ? [4, 3, 1] : [4, 3, 2])).slice(), i = cur.indexOf(f);
+  if (i >= 0) cur.splice(i, 1); else cur.push(f);
+  if (!cur.length) { alert('적어도 한 층은 있어야 해요.'); return; }
+  cur.sort(function (a, b) { return b - a; }); ED.floors[d] = cur; drawList();
+  if (prm.demo) return;
+  edApi('mapFloorsSet', [ED.pin, d, cur]).then(function (r) { if (!r.ok) alert(r.msg); }).catch(function (e) { alert('저장하지 못했어요: ' + e.message); });
+}
 function edApi(fn, args) {
   return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
     .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return j.result; });
 }
 function editStart() {
+  if (D && D.floors) ED.floors = JSON.parse(JSON.stringify(D.floors));
   EDIT = true; day = 22; document.body.classList.add('edit');
   $('upd').textContent = '구역 편집'; $('legend').innerHTML = '';
   try { ED.pin = sessionStorage.getItem('edpin') || ''; } catch (e) {}
@@ -550,6 +561,12 @@ function editList() {
   var top = document.createElement('div'); top.className = 'row'; top.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px';
   top.innerHTML = '<button class="edBtn g" onclick="edApply()">📍 적은 작품번호대로 배치하기</button><button class="edBtn w" onclick="location.href=location.pathname">👀 학생용 지도로 보기</button>';
   box.appendChild(top);
+  var fs = document.createElement('div'); fs.className = 'edItem'; fs.style.cursor = 'default'; fs.style.display = 'block';   // 날짜별로 학생 지도에 보일 층 고르기
+  fs.innerHTML = '<b>👁 학생 지도에 보일 층</b> <small>(누르면 켜짐/꺼짐 · 바로 저장)</small>' + [22, 23].map(function (d) {
+    var on = ED.floors[d] || (d === 22 ? [4, 3, 1] : [4, 3, 2]);
+    return '<div style="margin-top:6px">' + d + '일 ' + [4, 3, 2, 1].map(function (f) { var o = on.indexOf(f) >= 0; return '<button class="edBtn" style="padding:6px 12px;margin:2px;min-width:0;' + (o ? 'background:#2563eb;color:#fff;border:2px solid #2563eb' : 'background:#fff;color:#94a3b8;border:2px solid #d9dbe8;text-decoration:line-through') + '" onclick="edFloor(' + d + ',' + f + ')">' + f + '층' + (o ? ' ✓' : '') + '</button>'; }).join('') + '</div>';
+  }).join('');
+  box.appendChild(fs);
   ED.zones.filter(function (z) { return zoneFloor(z.key) === floor || (!zoneFloor(z.key) && floor === 4); }).forEach(function (z) {
     var d = document.createElement('div'); d.className = 'edItem' + (z.hidden ? ' hid' : '') + (ED.sel === z.key ? ' on' : '');
     d.innerHTML = '<div><b>' + esc(z.name) + '</b>' + (z.hidden ? ' <small>(숨김)</small>' : '') + (!zoneFloor(z.key) ? ' <small style="color:#dc2626">(지도 위치 없음 → 다시 그려 주세요)</small>' : '') + '<br><small>작품번호: ' + esc(z.nos || '—') + ' · 최대 ' + (z.cap === '' ? '—' : z.cap) + ' · 지금 ' + z.now + '개</small></div><span>✏️</span>';
