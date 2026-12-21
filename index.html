@@ -363,6 +363,7 @@ function pickMode(m) {
     if (!zs.length) { $('modeLabel').innerText = '작품 좋아요'; startRun(); return; }
     var zl = $('setupList'); zl.innerHTML = '';
     $('setupTitle').innerText = '이 태블릿은 어느 구역입니까?';
+    addChip(zl, '🌐 모든 작품 (번호 입력)', '어느 구역 작품이든 번호만 누르면 좋아요', function () { target = {}; $('modeLabel').innerText = '작품 좋아요 · 모든 작품'; startRun(); }).classList.add('sel');
     zs.forEach(function (z) {
       addChip(zl, z.name, z.count + '개 · ' + z.min + '~' + z.max + '번', function () { target = { zone: z.name }; $('modeLabel').innerText = '작품 좋아요 · ' + z.name; startRun(); });
     });
@@ -375,10 +376,12 @@ function pickMode(m) {
   var list = $('setupList'); list.innerHTML = '';
   if (m === 'hall') {
     $('setupTitle').innerText = '어느 발표입니까?';
-    boot.sessions.filter(function (s) { return s.open; }).forEach(function (s) {
+    var opens = boot.sessions.filter(function (s) { return s.open; });
+    if (opens.length === 1) { var s1 = opens[0]; target = { session: s1.code, label: s1.name }; $('modeLabel').innerText = '발표장 · ' + s1.name; startRun(); return; }   // 열린 발표가 하나면 바로 시작
+    opens.forEach(function (s) {
       addChip(list, s.name, '', function () { target = { session: s.code, label: s.name }; $('modeLabel').innerText = '발표장 · ' + s.name; startRun(); });
     });
-    if (!list.children.length) list.innerHTML = '<div class="small">열려 있는 발표가 없습니다. (시트 [발표] 상태 확인)</div>';
+    if (!list.children.length) list.innerHTML = '<div class="small">열려 있는 발표가 없습니다.<br>시트 [발표]에 한 줄만 넣으세요: 발표코드 HALL · 발표명 강당 발표 · 상태 열림 (시각은 비워 두기)</div>';
   } else if (m === 'booth') {
     $('setupTitle').innerText = '어느 부스입니까?';
     var names = [];
