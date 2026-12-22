@@ -88,8 +88,8 @@ function view(id) { ['vCode', 'vName', 'vList'].forEach(function (v) { $(v).hidd
 var CODE = '', NAME = '', info = null, mine = {}, cur = null, pick = [];
 (function init() {
   var q = ''; try { q = new URLSearchParams(location.search).get('c') || ''; } catch (e) {}
-  if (q) { store('judgeCode', q); try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // 주소창에서 코드를 지워 화면 공유 때 보이지 않게
-  CODE = q || store('judgeCode'); NAME = store('judgeName');
+  if (q) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }   // 옛 QR의 코드는 쓰지 않아요: 심사코드는 반드시 직접 입력
+  CODE = store('judgeCode'); NAME = store('judgeName');
   if (!CODE) { view('vCode'); return; }
   if (!NAME) { askName(); return; }
   load();
@@ -104,7 +104,7 @@ function load(manual) {
   if (manual) $('state').innerText = '불러오는 중...';
   Promise.all([api('judgeInfo', [CODE]), api('judgeMine', [CODE, NAME])]).then(function (rs) {
     var a = rs[0], b = rs[1];
-    if (!a.ok) { store('judgeCode', null); CODE = ''; view('vCode'); $('codeMsg').innerText = a.msg + '\n(새 QR을 받으셨다면 그 QR로 다시 들어와 주세요)'; return; }
+    if (!a.ok) { store('judgeCode', null); CODE = ''; view('vCode'); $('codeMsg').innerText = a.msg + '\n(심사코드를 다시 입력해 주세요)'; return; }
     info = a; mine = (b && b.ok && b.mine) || {}; render();
   }).catch(function (e) { $('state').innerText = '⚠ 연결이 불안정해요. 잠시 후 🔄 새로고침을 눌러 주세요.'; });
 }
