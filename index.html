@@ -76,6 +76,7 @@ html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
 .chip.sel { color: #fff; background: linear-gradient(135deg, var(--brand), var(--brand2)); border-color: transparent; box-shadow: 0 8px 18px rgba(79, 70, 229, .4); }
 .chip.sel small { color: rgba(255,255,255,.85); }
 #setupList { max-width: 900px; margin: 0 auto; max-height: calc(100dvh - 150px); overflow-y: auto; padding: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; -webkit-overflow-scrolling: touch; }
+#setupList .chip:disabled { opacity: .5; }
 #setupList .chip { min-width: 0; padding: 18px 14px; font-size: 19px; border-radius: 18px; }
 
 /* 작동 화면 */
@@ -365,9 +366,18 @@ function pickMode(m) {
     var zl = $('setupList'); zl.innerHTML = '';
     $('setupTitle').innerText = '이 태블릿은 어느 구역입니까?';
     addChip(zl, '🌐 모든 작품 (번호 입력)', '어느 구역 작품이든 번호만 누르면 좋아요', function () { target = {}; $('modeLabel').innerText = '작품 좋아요 · 모든 작품'; startRun(); }).classList.add('sel');
+    // 구역은 여러 개를 골라 묶을 수 있어요 (예: 1반 앞 + 2반 앞). 고른 구역의 작품만 목록에 나와요.
+    var pick = {}, go = null;
+    function upd() { var n = Object.keys(pick).length; go.disabled = !n; go.innerHTML = n ? '▶ 고른 구역 ' + n + '곳으로 시작<small>' + esc(Object.keys(pick).join(' · ')) + '</small>' : '▶ 위에서 구역을 하나 이상 고르세요'; }
     zs.forEach(function (z) {
-      addChip(zl, z.name, z.count + '개 · ' + z.min + '~' + z.max + '번', function () { target = { zone: z.name }; $('modeLabel').innerText = '작품 좋아요 · ' + z.name; startRun(); });
+      var c = addChip(zl, z.name, z.count + '개 · ' + z.min + '~' + z.max + '번', function () { if (pick[z.name]) delete pick[z.name]; else pick[z.name] = 1; c.classList.toggle('sel', !!pick[z.name]); upd(); });
     });
+    go = addChip(zl, '', '', function () {
+      var names = Object.keys(pick); if (!names.length) return;
+      target = names.length === 1 ? { zone: names[0] } : { zones: names };
+      $('modeLabel').innerText = '작품 좋아요 · ' + names.join(' · '); startRun();
+    });
+    go.style.background = '#1d6b3a'; go.style.color = '#fff'; go.style.gridColumn = '1 / -1'; upd();
     show('vSetup'); return;
   }
   if (m === 'balance') { $('modeLabel').innerText = '잔액 확인'; startRun(); return; }
@@ -432,7 +442,7 @@ function submitTeamLike(id) {
 function renderCfg() {
   var cfg = $('cfg'), box = $('cfgBtns'); box.innerHTML = '';
   if (mode === 'balance') cfg.innerText = '내 QR을 보여주세요 → 내 코인이 나와요 (조회만 돼요)';
-  else if (mode === 'work') cfg.innerText = target.zone ? '학생 QR 스캔 → 작품 선택 → 좋아요 ♥' : '학생 QR 스캔 → 작품 번호 입력 → 좋아요 ♥';
+  else if (mode === 'work') cfg.innerText = (target.zone || target.zones) ? '학생 QR 스캔 → 작품 선택 → 좋아요 ♥' : '학생 QR 스캔 → 작품 번호 입력 → 좋아요 ♥';
   else if (mode === 'hall') {
     var tl = (boot.timed && boot.pteams) || [], tsel = null;
     box.style.maxHeight = tl.length ? '36vh' : ''; box.style.overflowY = tl.length ? 'auto' : '';
@@ -560,7 +570,7 @@ function onScan(text) {
 }
 
 function devLabel() {
-  return mode + (target.booth ? ':' + target.booth : '') + (target.session ? ':' + target.session : '') + (target.task ? ':' + target.task : '') + (target.zone ? ':' + target.zone : '');
+  return mode + (target.booth ? ':' + target.booth : '') + (target.session ? ':' + target.session : '') + (target.task ? ':' + target.task : '') + (target.zone ? ':' + target.zone : '') + (target.zones ? ':' + target.zones.join(',') : '');
 }
 // 학생용 잔액 확인: 조회만 합니다. 6초 뒤 자동으로 지워져 다음 학생에게 앞 학생의 잔액이 보이지 않습니다.
 var balTimer = null;
@@ -808,7 +818,7 @@ function submitPipe(id) {
     .processScan({ pin: pin, mode: req.mode, studentId: id, target: req.target, device: req.device, qid: qid, ts: req.ts });
 }
 function payload() {
-  if (mode === 'work') return { no: kpNo, zone: target.zone || '' };
+  if (mode === 'work') return { no: kpNo, zone: target.zones ? ((boot.works[String(parseInt(kpNo, 10))] || {}).zone || '') : (target.zone || '') };
   if (mode === 'booth') return { booth: target.booth, program: target.program, amount: target.program === '직접입력' ? target.amount : 0 };
   if (mode === 'super') return { team: target.team, amount: target.amount };
   if (mode === 'market') return { amount: target.amount };
@@ -848,7 +858,7 @@ function openAmountKeypad(kind, keepPending) {
 function openKeypad() {
   kpMode = ''; kpKind = ''; $('kpSign').hidden = true; $('kpOk').innerText = '좋아요 ♥'; $('kpOk').style.background = '';
   kpNo = '';
-  var zmode = !!target.zone;
+  var zmode = !!(target.zone || target.zones);
   $('wgrid').hidden = !zmode; $('keys').hidden = zmode; $('kpDisp').hidden = zmode;
   $('kpTitle').innerText = zmode ? '좋아요할 작품을 선택하세요' : '작품 번호를 입력하세요';
   $('kpSub').innerText = nameOf(pendingId) ? nameOf(pendingId) + '님' : '';
@@ -859,7 +869,7 @@ function openKeypad() {
 function buildGrid() {
   var g = $('wgrid'); g.innerHTML = '';
   Object.keys(boot.works).map(function (n) { return parseInt(n, 10); }).sort(function (a, b) { return a - b; }).forEach(function (n) {
-    var w = boot.works[String(n)]; if (w.zone !== target.zone) return;
+    var w = boot.works[String(n)]; if (target.zones ? target.zones.indexOf(w.zone) < 0 : w.zone !== target.zone) return;
     var b = document.createElement('button'); b.className = 'wbtn'; b.setAttribute('data-no', String(n));
     var num = document.createElement('b'); num.textContent = n + '.'; b.appendChild(num); b.appendChild(document.createTextNode(' ' + w.name));
     b.onclick = function () {
