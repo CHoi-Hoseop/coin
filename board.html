@@ -879,7 +879,12 @@ function spNext() {
   if (!a.list.length) { n.className = 'n'; n.style.fontSize = '9vh'; n.innerText = '해당자 없음'; return fin(); }
   drumroll(2.6);
   later(function () {
-    var lk = a.key === 'lucky', w = lk ? a.list[Math.floor(Math.random() * a.list.length)] : a.list[0]; n.className = 'n rev'; n.innerText = w.name; v.innerText = (w.cls ? w.cls + ' · ' : '') + fmt(w.val) + ' ' + a.unit.replace(/^C /, 'C ');
+    var lk = a.key === 'lucky', w = a.list[0];
+    if (lk) {   // 알뜰살뜰상: 후보 중 3명 추첨 (겹치지 않게)
+      var pool = a.list.slice(), picks = []; while (pool.length && picks.length < 3) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      n.className = 'n rev'; n.style.fontSize = picks.length > 1 ? '8vh' : ''; n.innerText = picks.map(function (x) { return x.name; }).join('  ·  ');
+      v.innerText = picks.map(function (x) { return x.cls || ''; }).filter(Boolean).join('  ·  ');
+    } else { n.className = 'n rev'; n.innerText = w.name; v.innerText = (w.cls ? w.cls + ' · ' : '') + fmt(w.val) + ' ' + a.unit.replace(/^C /, 'C '); }
     o.innerText = lk ? '잔액 0코인 학생 ' + a.list.length + '명 중 추첨' : a.list.slice(1).map(function (x) { return x.rank + '위 ' + x.name + ' (' + fmt(x.val) + ')'; }).join('     ');
     flash(); cymbal(); winFanfare(); fxBurst('confetti', 130, innerWidth / 2, innerHeight * .4, 1.5); fxBurst('coin', 50, innerWidth / 2, innerHeight * .4, 1.3);
     if (a.key === 'cheer') fxHearts(80, innerWidth / 2, innerHeight * .5, 1.6);
