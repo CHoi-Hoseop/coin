@@ -217,11 +217,19 @@ function zoneName(z, d) {
   if (m) return FLOOR_NM[GRADE_FLOOR[m[1]]] + ' ' + z + '반 ' + (d === 23 ? '교실' : '앞 복도');
   if (SPOTS[z]) return SPOTS[z].name; if (z === 'none') return '위치 정하는 중'; return '기타 장소';
 }
+var ALLSP = {};
+// 반이 없는 부스(학부모회 등)는 부스 이름 안에 [전시구역]에서 만든 구역 이름(예: '생명과학실')이 들어 있으면 그 자리에 핀을 꽂아요
+function boothSpot(b) {
+  if (b.cls) return null; var best = null;
+  Object.keys(ALLSP).forEach(function (k) { var sp = ALLSP[k], core = String(sp.name || '').replace(/^\s*\d층\s*/, '').trim(); if (core.length >= 2 && b.name.indexOf(core) >= 0 && (!best || core.length > best.core.length)) best = { core: core, sp: sp }; });
+  return best ? best.sp : null;
+}
+function boothFloor(b) { if (b.cls) return GRADE_FLOOR[b.cls.charAt(0)]; var sp = boothSpot(b); return sp ? sp.f : 0; }
 function boothsAt(cls) { return (D.booths || []).filter(function (b) { return b.cls === cls; }); }
 
 /* ---------- 화면 ---------- */
 function start() {
-  (D.zones || []).forEach(function (z) { if (z.hidden) { HIDE[z.key] = 1; return; } SPOTS[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name, sub: z.memo || '', cls: 'cz', custom: 1, rect: z.w ? [z.rx, z.ry, z.w, z.h] : null }; });   // 내가 [전시구역]에 새로 만든 구역
+  (D.zones || []).forEach(function (z) { ALLSP[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name }; if (z.hidden) { HIDE[z.key] = 1; return; } SPOTS[z.key] = { f: z.f, xy: [z.x, z.y], name: z.name, sub: z.memo || '', cls: 'cz', custom: 1, rect: z.w ? [z.rx, z.ry, z.w, z.h] : null }; });   // 내가 [전시구역]에 새로 만든 구역
   if (prm.pick) pickMode();
   if (prm.edit) { editStart(); return; }
   if (prm.print) { showPrint(); return; }
@@ -230,7 +238,7 @@ function start() {
   day = prm.d === '23' ? 23 : prm.d === '22' ? 22 : (d23 ? 23 : 22);
   setDay(day, true);
   if (prm.z) { var f = zoneFloor(prm.z); if (f) setFloor(f); openZone(prm.z); }
-  if (prm.b) { var b = (D.booths || []).filter(function (x) { return x.name === prm.b; })[0]; if (b) { if (b.cls) setFloor(GRADE_FLOOR[b.cls.charAt(0)]); openBooth(b); } }
+  if (prm.b) { var b = (D.booths || []).filter(function (x) { return x.name === prm.b; })[0]; if (b) { if (boothFloor(b)) setFloor(boothFloor(b)); openBooth(b); } }
   if (prm.hall) openHall();
 }
 function setDay(d, first) {
@@ -286,7 +294,8 @@ function drawPins() {
   } else {
     var seen = {};
     (D.booths || []).forEach(function (b) {
-      if (!b.cls || GRADE_FLOOR[b.cls.charAt(0)] !== floor) return;
+      if (!b.cls) { var sp = boothSpot(b); if (sp && sp.f === floor) addPin(sp.xy, 'bo', '🏪 ' + shortName(b), null, function () { openBooth(b); }, 'b:' + b.name, '🏪'); return; }   // 반 없는 부스 → 그 장소
+      if (GRADE_FLOOR[b.cls.charAt(0)] !== floor) return;
       var c = b.cls.split('-')[1], xy = (CLS_XY[floor] || {})[c]; if (!xy) return;
       var n = (seen[b.cls] = (seen[b.cls] || 0) + 1), ci = +c, up = ci % 2 === 1;
       // 1~5반은 한 줄로 붙어 있어서 이름이 겹쳐요 → 홀수 반은 조금 위, 짝수 반은 더 위로 번갈아 띄우고 교실까지 가는 짧은 선
@@ -310,7 +319,7 @@ function drawList() {
     if (!keys.length) box.innerHTML = '<div class="legend">이 층에는 전시가 없어요.</div>';
   } else {
     $('listTitle').textContent = FLOOR_NM[floor] + ' 학급 부스';
-    var L = (D.booths || []).filter(function (b) { return b.cls && GRADE_FLOOR[b.cls.charAt(0)] === floor; }).sort(function (a, b) { return a.cls < b.cls ? -1 : 1; });
+    var L = (D.booths || []).filter(function (b) { return boothFloor(b) === floor; }).sort(function (a, b) { return (a.cls || 'z') < (b.cls || 'z') ? -1 : 1; });
     L.forEach(function (bo) { var b = document.createElement('button'); b.innerHTML = esc(bo.name) + '<small>' + esc(bo.type || '') + ' · ' + bo.progs.length + '가지</small>'; b.onclick = function () { openBooth(bo); }; box.appendChild(b); });
     if (!L.length) box.innerHTML = '<div class="legend">이 층에는 부스가 없어요.</div>';
   }
