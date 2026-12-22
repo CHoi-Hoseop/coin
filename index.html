@@ -145,6 +145,13 @@ html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
 #bal .bl .m { color: #ff9ab8; font-weight: 800; } #bal .bl .p { color: #8dffbf; font-weight: 800; } #bal .bh { margin-top: 16px; font-size: 16px; opacity: .7; }
 
 /* PIN 확인 창 */
+#menuEd { position: fixed; inset: 0; z-index: 9000; background: rgba(15, 20, 40, .72); display: flex; align-items: center; justify-content: center; padding: 12px; }
+#menuEd .mbox { background: #fff; color: #1f2937; border-radius: 20px; padding: 18px; width: min(640px, 100%); max-height: 92dvh; overflow-y: auto; }
+#menuEd .mt { font-size: 22px; font-weight: 900; } #menuEd .ms { font-size: 14px; color: #6b7280; margin: 4px 0 12px; }
+#menuEd .mr { display: grid; grid-template-columns: 1fr 110px auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+#menuEd .mr input[type=text], #menuEd .mr input[type=number] { font-size: 18px; padding: 10px; border: 2px solid #d1d5db; border-radius: 10px; width: 100%; box-sizing: border-box; }
+#menuEd .mr label { font-size: 14px; white-space: nowrap; } #menuEd .mr button { font-size: 16px; border: none; background: #fee2e2; color: #b91c1c; border-radius: 10px; padding: 10px; }
+#menuEd .mb { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } #menuEd .mb button { flex: 1; font-size: 18px; font-weight: 800; padding: 14px; border: none; border-radius: 12px; color: #fff; }
 #gate { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 20, 40, .72); display: flex; align-items: center; justify-content: center; }
 #gate .gbox { background: #fff; border-radius: 28px; padding: 28px 24px; width: min(92vw, 400px); text-align: center; box-shadow: 0 20px 56px rgba(0,0,0,.4); }
 #gate .gt { font-size: 24px; font-weight: 900; } #gate .gs { color: var(--muted); font-size: 15px; margin: 6px 0 14px; } #gate #gmsg { color: var(--err); min-height: 24px; font-weight: 800; margin-top: 6px; }
@@ -205,6 +212,7 @@ html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
     <button class="tb" onclick="toggleMirror()">↔ 좌우반전</button>
     <button class="tb" onclick="$('camFile').click()">📸 사진으로 스캔</button>
     <button class="tb" onclick="soundTest()">🔊 소리 테스트</button>
+    <button class="tb" id="btnMenuEd" hidden onclick="meOpen()">✏️ 메뉴·가격 고치기</button>
     <button id="btnUndo" hidden onclick="undo()">↩ 방금 결제 취소</button>
     <input id="camFile" type="file" accept="image/*" capture="environment" hidden onchange="photoScan(this)">
   </div>
@@ -237,6 +245,7 @@ html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
   <div id="testLog"></div>
 </section>
 
+<div id="menuEd" hidden><div class="mbox"><div class="mt">✏️ 우리 부스 메뉴·가격</div><div class="ms">고치고 [저장]을 누르면 바로 결제 가격과 안내 지도에 반영돼요. 이미 받은 결제는 그대로예요.</div><div id="meRows"></div><div class="mb"><button style="background:#6b7280" onclick="meAdd()">＋ 메뉴 추가</button></div><div id="meMsg" class="small" style="margin-top:8px"></div><div class="mb"><button style="background:#8a93a6" onclick="meClose()">닫기</button><button id="meSave" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)" onclick="meSave()">💾 저장</button></div></div></div>
 <div id="gate" hidden><div class="gbox">
   <div class="gt">🔒 선생님 확인</div><div class="gs">운영 PIN을 입력하세요<br>[처음 화면] = 모드 선택 · [전체화면 해제] = 전체화면 끝내고 처음 화면</div>
   <input id="gpin" class="pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')gateOk()">
@@ -317,12 +326,51 @@ function boothUnlock(auto) {
   }).withFailureHandler(function (e) { $('pinMsg').innerText = '서버 연결 실패: ' + e.message + '\n와이파이를 확인하고 다시 눌러 주세요.'; }).boothBoot(LOCK, pw);
 }
 function enterBooth() {
-  mode = 'booth'; target = { booth: LOCK, program: '' }; busy = false;
+  mode = 'booth'; target = { booth: LOCK, program: '' }; busy = false; $('btnMenuEd').hidden = false;
   $('modeLabel').innerText = '🏪 ' + LOCK;
-  if (!boot.booths.length) { show('vSetup'); $('setupTitle').innerText = '[' + LOCK + '] 부스에 등록된 프로그램이 없어요'; $('setupList').innerHTML = '<div class="small">담당 선생님께 [부스] 시트를 확인해 달라고 말씀해 주세요.</div>'; return; }
+  if (!boot.booths.length) { show('vSetup'); $('setupTitle').innerText = '[' + LOCK + '] 부스에 등록된 프로그램이 없어요'; $('setupList').innerHTML = '<div class="small">아래 버튼으로 메뉴와 가격을 직접 넣을 수 있어요.</div><button class="chip" onclick="meOpen()">✏️ 메뉴·가격 넣기</button>'; return; }
   if (boot.booths.length === 1 && boot.booths[0].program !== '직접입력') target.program = boot.booths[0].program;   // 프로그램이 하나면 미리 골라 둠
   startRun();
   if (boot.status && (boot.status.all !== '열림' || boot.status.booth !== '열림')) setTimeout(function () { toast('warn', '지금은 부스 결제가 닫혀 있어요.\n12/23 부스 시간에 열려요.'); }, 600);
+}
+/* ---------- 부스 메뉴·가격 고치기 (부스 비밀번호를 한 번 더 확인) ---------- */
+function meRow(it) {
+  var d = document.createElement('div'); d.className = 'mr';
+  d.innerHTML = '<input type="text" maxlength="30" placeholder="메뉴 이름"><input type="number" min="0" max="100000" step="10" placeholder="코인"><label><input type="checkbox"> 판매</label><button title="삭제">🗑</button>';
+  var ins = d.querySelectorAll('input'); ins[0].value = it.n || ''; ins[1].value = it.p != null ? it.p : ''; ins[2].checked = it.on !== false;
+  d.querySelector('button').onclick = function () { d.remove(); };
+  $('meRows').appendChild(d);
+}
+function meAdd() { meRow({ n: '', p: '', on: true }); var r = $('meRows').lastChild; if (r) r.querySelector('input').focus(); }
+function meOpen() {
+  if (!LOCK) return;
+  var pw = prompt('메뉴를 고치려면 부스 비밀번호를 한 번 더 입력하세요'); if (pw === null) return;
+  if (pw.trim() !== pinPlain) { toast('warn', '비밀번호가 맞지 않아요'); return; }
+  $('meRows').innerHTML = '<div class="small">불러오는 중…</div>'; $('meMsg').innerText = ''; $('menuEd').hidden = false;
+  google.script.run.withSuccessHandler(function (r) {
+    $('meRows').innerHTML = '';
+    if (!r || !r.ok) { $('meMsg').innerText = (r && r.msg) || '불러오지 못했어요'; return; }
+    (r.items.length ? r.items : [{ n: '', p: '', on: true }]).forEach(meRow);
+  }).withFailureHandler(function () { $('meRows').innerHTML = ''; $('meMsg').innerText = '연결에 실패했어요. 다시 열어 주세요.'; }).boothMenuGet(pin);
+}
+function meClose() { $('menuEd').hidden = true; }
+function meSave() {
+  var items = [], bad = '';
+  Array.prototype.forEach.call($('meRows').querySelectorAll('.mr'), function (d) {
+    var ins = d.querySelectorAll('input'), n = ins[0].value.trim(), p = ins[1].value.trim();
+    if (!n && !p) return; if (!n) { bad = '이름이 빈 메뉴가 있어요'; return; }
+    if (!/^\d+$/.test(p)) { bad = '[' + n + '] 가격을 숫자로 적어 주세요'; return; }
+    items.push({ n: n, p: +p, on: ins[2].checked });
+  });
+  if (bad) { $('meMsg').innerText = '⚠ ' + bad; return; }
+  if (!items.length) { $('meMsg').innerText = '⚠ 메뉴를 하나 이상 적어 주세요'; return; }
+  $('meSave').disabled = true; $('meMsg').innerText = '저장 중…';
+  google.script.run.withSuccessHandler(function (r) {
+    $('meSave').disabled = false;
+    if (!r || !r.ok) { $('meMsg').innerText = '⚠ ' + ((r && r.msg) || '저장하지 못했어요'); return; }
+    boot.booths = r.booths || []; target.program = (boot.booths.length === 1 && boot.booths[0].program !== '직접입력') ? boot.booths[0].program : '';
+    meClose(); if ($('vRun').hidden && boot.booths.length) startRun(); else renderCfg(); toast('ok', r.msg);
+  }).withFailureHandler(function () { $('meSave').disabled = false; $('meMsg').innerText = '⚠ 연결에 실패했어요. 다시 눌러 주세요.'; }).boothMenuSave(pin, items);
 }
 function boothLogout() {
   try { localStorage.removeItem(boothPwKey()); } catch (e) {}
