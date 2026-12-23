@@ -43,7 +43,7 @@
 <body>
 <div id="sheet"><div class="stage">전면강단</div>
 <div class="wrap"><table class="g" id="g"></table></div>
-<div class="foot">2026 문화 아고라 · 장기자랑 강당 좌석배치도</div></div>
+<div id="overBar" style="display:none;text-align:center;font-size:20px;font-weight:900;color:#fff;background:#dc2626;border-radius:8px;padding:6px;margin:6px 44px 0"></div><div class="foot">2026 문화 아고라 · 장기자랑 강당 좌석배치도</div></div>
 
 <div class="panel noprint">
   <div class="box">
@@ -61,14 +61,14 @@
 <script>
 var ROWS = 'ABCDEFGHIJKLMNOPQR'.split('');
 var COLS = [[1, 8], [9, 17], [18, 26], [27, 34]];   // 네 블록(세로 묶음)
-var RES = [0, 0, 1, 2];                              // 블록별 비우는 앞줄 수: 3구역 A열(1줄), 4구역 A·B열(초청석)
-var SKIP = { '1|9': 1, '2|9': 1 };                   // 비우는 줄 (구역|줄번호): 2·3구역 J열
+var RES = [0, 0, 0, 2];                              // 블록별 비우는 앞줄 수: 3구역 A열(1줄), 4구역 A·B열(초청석)
+function SKIPC(r, c) { return r === 9 && c >= 12 && c <= 21; }   // 비우는 칸: J열 가운데 통로 기준 왼쪽 6칸(12~17)·오른쪽 4칸(18~21)
 var DEF = {
-  3: [23, 18, 19, 19, 23, 26, 21, 24, ''],
-  2: [19, 19, 18, 19, 23, 22, 22, 22, ''],
-  1: [22, 21, 23, 21, 21, 21, 22, 20, '']
+  3: [23, 18, 19, 19, 23, 26, 26, 21, 24],
+  2: [19, 19, 19, 19, 23, 22, 22, 22, 22],
+  1: [22, 21, 23, 21, 21, 21, 21, 22, 20]
 };
-var KEY = 'seat-counts-v1', counts;
+var KEY = 'seat-counts-v2', counts;
 try { counts = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { counts = null; }
 if (!counts) counts = JSON.parse(JSON.stringify(DEF));
 
@@ -83,7 +83,7 @@ function build() {
   var seat = {};   // key r|c → {cls, t}
   var cols = COLS.map(function (b, i) {
     var w = b[1] - b[0] + 1, start = RES[i], P = [];
-    for (var r = start; r < ROWS.length; r++) { if (SKIP[i + '|' + r]) continue; for (var c = b[0]; c <= b[1]; c++) P.push({ r: r, c: c }); }
+    for (var r = start; r < ROWS.length; r++) { for (var c = b[0]; c <= b[1]; c++) if (!SKIPC(r, c)) P.push({ r: r, c: c }); }
     return { i: i, a: b[0], w: w, start: start, P: P, cap: P.length, used: 0 };
   });
   function depth(c) { if (c.used >= c.P.length) return 99; var p = c.P[c.used]; return p.r + (p.c - c.a) / c.w; }
@@ -100,7 +100,7 @@ function build() {
     while (left > 0) {
       var cand = cols.filter(function (c) { return c.cap - c.used >= left; });
       if (!cand.length) cand = cols.filter(function (c) { return c.cap > c.used; });
-      if (!cand.length) { over += left; break; }
+      if (!cand.length) { over += left; cl.miss = left; break; }
       cand.sort(function (a, b) { return depth(a) - depth(b) || a.i - b.i; });
       var c = cand[0], take = Math.min(left, c.cap - c.used);
       for (var j = 0; j < take; j++) {
@@ -146,7 +146,7 @@ function build() {
       if (c === 9 || c === 18 || c === 27) h += '<td class="gap"></td>';
       var s = seat[r + '|' + c];
       var bi = c <= 8 ? 0 : c <= 17 ? 1 : c <= 26 ? 2 : 3;
-      if (r < RES[bi] || SKIP[bi + '|' + r]) { h += '<td class="inv">' + (bi === 3 && r < RES[bi] ? '초청' : '비움') + '</td>'; continue; }
+      if (r < RES[bi] || SKIPC(r, c)) { h += '<td class="inv">' + (bi === 3 && r < RES[bi] ? '초청' : '비움') + '</td>'; continue; }
       if (!s) { h += '<td class="empty">' + c + '</td>'; continue; }
       var txt = s.t ? '담임' : s.lab ? s.cl.g + '-' + s.cl.k : '';
       var cls = s.t ? 't' : s.lab ? 'lab' : '';
@@ -155,6 +155,9 @@ function build() {
     h += '</tr>';
   });
   document.getElementById('g').innerHTML = h;
+  var ob = document.getElementById('overBar'), ms = classes.filter(function (x) { return x.miss; });
+  ob.innerHTML = over ? '⚠ 자리가 ' + over + '석 모자라요: ' + ms.map(function (x) { return x.g + '-' + x.k + ' ' + x.miss + '석'; }).join(', ') + ' (보조의자 또는 빈자리로 이동)' : '';
+  ob.style.display = over ? 'block' : 'none';
   // 반 이름은 칸보다 길어서 겹치지 않게 살짝 넘치도록
   Array.prototype.forEach.call(document.querySelectorAll('td.lab'), function (td) { td.style.overflow = 'visible'; td.style.whiteSpace = 'nowrap'; });
 
@@ -162,7 +165,7 @@ function build() {
   var stu = 0, tch = 0, miss = [];
   [3, 2, 1].forEach(function (g) { counts[g].forEach(function (v, k) { var n = parseInt(v, 10); if (n > 0) { stu += n; tch++; } else miss.push(g + '-' + (k + 1)); }); });
   var cap = cols.reduce(function (a, c) { return a + c.cap; }, 0);
-  var s = '<b>학생 ' + stu + '명 + 담임 ' + tch + '석 = ' + (stu + tch) + '석</b><br>사용 가능 ' + cap + '석 (초청석 16석 · 비운 줄 27석 제외)<br>';
+  var s = '<b>학생 ' + stu + '명 + 담임 ' + tch + '석 = ' + (stu + tch) + '석</b><br>사용 가능 ' + cap + '석 (초청석 16석 · 비운 칸 10석 제외)<br>';
   s += over ? '<span class="warn">⚠ ' + over + '석이 모자라요!</span>' : '<span class="ok">남는 자리 ' + (cap - stu - tch) + '석</span>';
   if (miss.length) s += '<br><span class="warn">인원 안 넣은 반: ' + miss.join(', ') + '</span>';
   document.getElementById('sum').innerHTML = s;
