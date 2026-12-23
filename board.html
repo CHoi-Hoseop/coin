@@ -280,6 +280,7 @@
   <button id="ctlX" onclick="hideCtl()" title="조작판 닫기 (H)">✕ 닫기</button>
   <div id="ctlSuper">
     <div class="r"><button class="go" onclick="seatShow()">🪑 좌석 배치도 (A)</button></div>
+    <div class="r"><span style="color:#ffd54a;font-weight:800">🌟 초청 공연</span><button class="go" onclick="guestShow(0)">2026 뉴걸스</button><button class="go" onclick="guestShow(1)">근화여고 Unity</button></div>
     <div class="r"><button id="mStage" onclick="setMode('stage')">🎤 팀 집중</button><button id="mAll" onclick="setMode('all')">📊 전체 순위</button></div>
     <div class="r"><button onclick="stepTeam(-1)">◀</button><select id="teamSel" onchange="pickTeam(this.value)"></select><button onclick="stepTeam(1)">▶</button></div>
     <div class="r"><select id="cdSec" style="flex:0 0 auto"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><span style="color:#cfc6ee">초</span><button class="go" onclick="startCountdown()">⏱ 마감 카운트다운</button></div>
@@ -340,8 +341,14 @@ function poll() {
 }
 
 function teamsByNo() { return data.teams.slice().sort(function (a, b) { return Number(a.no) - Number(b.no); }); }
-function teamsByTotal() { return data.teams.slice().sort(function (a, b) { return b.total - a.total || Number(a.no) - Number(b.no); }); }
-function teamOf(no) { for (var i = 0; i < data.teams.length; i++) if (data.teams[i].no === String(no)) return data.teams[i]; return null; }
+function teamsReal() { return teamsByNo().filter(function (t) { return !t.guest; }); }   // 초청팀 빼고 (순위·집계용)
+function teamsByTotal() { return data.teams.filter(function (t) { return !t.guest; }).sort(function (a, b) { return b.total - a.total || Number(a.no) - Number(b.no); }); }
+// 신청하지 않은 초청 공연팀: 버튼 하나로 화면에 띄우기 (후원·순위·심사와 무관, 응원 메시지는 그대로 날아감)
+var GUESTS = [{ no: 'G1', name: '2026 뉴걸스', total: 0, count: 0, guest: true }, { no: 'G2', name: '근화여고 Unity', total: 0, count: 0, guest: true }];
+var lastReal = null;
+function guestOf(no) { for (var i = 0; i < GUESTS.length; i++) if (GUESTS[i].no === String(no)) return GUESTS[i]; return null; }
+function teamOf(no) { var g = guestOf(no); if (g) return g; if (!data) return null; for (var i = 0; i < data.teams.length; i++) if (data.teams[i].no === String(no)) return data.teams[i]; return null; }
+function guestShow(k) { var g = GUESTS[k]; if (!g) return; try { hideQr(); } catch (e) {} if (lyOn()) lyToggle(false); pickTeam(g.no); toast('🌟 초청 공연: ' + g.name); }
 
 function apply(r) {
   data = r;
@@ -425,8 +432,12 @@ function render() {
     var t = teamOf(stageNo);
     $('sName').innerText = t ? t.name : '팀을 선택하세요';
     var pending = 0; queue.forEach(function (d) { if (d.team === stageNo) pending += d.amt; });
+    if (t && t.guest) { $('sTotal').innerHTML = '<span style="font-size:.45em;white-space:nowrap">🌟 초청 공연</span>'; stageShown = -1; $('sSub').innerText = '응원 메시지를 보내 주세요!'; }
+    else {
+    if (stageShown < 0) { $('sTotal').innerHTML = tf(0); stageShown = 0; }
     if (!showing && !pending && t && stageShown !== t.total) { tween($('sTotal'), stageShown, t.total, tf); stageShown = t.total; }
     $('sSub').innerText = t ? ('후원 ' + fmt(t.count) + '건') : '';
+    }
     syncFeed();
   }
 }
@@ -514,20 +525,21 @@ function seenSyncAll() { if (data) data.recent.forEach(function (d) { seen[d.id]
 
 function fillTeamSel() {
   var sel = $('teamSel'), l = teamsByNo(), sig = l.map(function (t) { return t.no + t.name; }).join('|');
-  if (sel._sig !== sig) { sel._sig = sig; sel.innerHTML = ''; l.forEach(function (t) { var o = document.createElement('option'); o.value = t.no; o.textContent = t.no + '. ' + t.name; sel.appendChild(o); }); }
+  if (sel._sig !== sig) { sel._sig = sig; sel.innerHTML = ''; l.forEach(function (t) { var o = document.createElement('option'); o.value = t.no; o.textContent = t.no + '. ' + (t.guest ? '🌟초청 ' : '') + t.name; sel.appendChild(o); }); }
   if (stageNo !== null) sel.value = stageNo;
 }
 function pickTeam(no) {
   stageNo = String(no); queue = []; showing = false; $('pop').innerHTML = '';
-  var t = teamOf(stageNo); stageShown = t ? t.total : 0; $('sTotal').innerHTML = tf(stageShown);
+  var t = teamOf(stageNo); if (t && !t.guest) lastReal = stageNo; stageShown = t ? t.total : 0; $('sTotal').innerHTML = tf(stageShown);
   $('feed').innerHTML = ''; feedQuiet = true; seenSyncAll();
   if (mode !== 'stage') setMode('stage'); else render();
   fanfareMini();
-  if (VIEW !== 'work') { setStageSrv(stageNo); stageApply(); }
+  if (VIEW !== 'work') { if (!(t && t.guest)) setStageSrv(stageNo); stageApply(); }
 }
 function stepTeam(d) {
   var l = teamsByNo(); if (!l.length) return;
-  var i = 0; l.forEach(function (t, k) { if (t.no === stageNo) i = k; });
+  var i = 0, cur = guestOf(stageNo) ? lastReal : stageNo; l.forEach(function (t, k) { if (t.no === cur) i = k; });
+  if (guestOf(stageNo) && d > 0 && cur) d = 1, i = i;   // 초청 공연 뒤 ▶ = 그 앞 팀의 다음 팀
   i = (i + d + l.length) % l.length; $('teamSel').value = l[i].no; pickTeam(l[i].no);
 }
 
@@ -587,7 +599,7 @@ function toTally() {
   clearTimers(); $('cd').classList.remove('on'); $('win').classList.remove('on'); queue = []; showing = false; $('pop').innerHTML = '';
   mode = 'tally'; finale = 2; document.body.dataset.mode = 'tally'; document.body.classList.add('hidevals'); hint('');
   rows = {}; shown = {}; $('rank').innerHTML = '';
-  var base = teamsByNo(), step = 0, N = 13, t = 400, acc = 0;
+  var base = teamsReal(), step = 0, N = 13, t = 400, acc = 0;
   function shuffleOnce() {
     var fk = base.map(function (x) { return { no: x.no, name: x.name, total: 10 + Math.floor(Math.random() * 90) }; }).sort(function (p, q) { return q.total - p.total; });
     layout(fk, { dur: 520, noRank: true, medal: false });
@@ -605,7 +617,7 @@ function showFull() {   // 우승 발표 후: 전체 결과
 function toWinner() {
   if (VIEW === 'work' || !data) return;
   clearTimers(); $('cd').classList.remove('on'); hint(''); finale = 4;
-  if (mode !== 'tally') { mode = 'tally'; document.body.dataset.mode = 'tally'; document.body.classList.add('hidevals'); rows = {}; shown = {}; $('rank').innerHTML = ''; layout(teamsByNo(), { noRank: true, medal: false, dur: 1 }); }
+  if (mode !== 'tally') { mode = 'tally'; document.body.dataset.mode = 'tally'; document.body.classList.add('hidevals'); rows = {}; shown = {}; $('rank').innerHTML = ''; layout(teamsReal(), { noRank: true, medal: false, dur: 1 }); }
   var l = teamsByTotal(), top = l.length ? l[0].total : 0, win = l.filter(function (t) { return t.total === top; });
   var w = $('win'), main = $('wMain'), crown = $('wCrown'), tot = $('wTotal'), rest = $('wRest');
   w.classList.add('on'); main.style.fontSize = ''; crown.className = ''; tot.innerHTML = ''; rest.innerText = ''; main.className = 'q'; main.innerText = '?';
@@ -1003,7 +1015,7 @@ function lyPlay() {   // 배경 영상 재생/멈춤 (유튜브는 화면을 눌
 function lyEdOpen() {
   if (VIEW === 'work' || !data) return;
   var sel = $('lyTeamSel'); sel.innerHTML = '';
-  teamsByNo().forEach(function (t) { var o = document.createElement('option'); o.value = t.no; o.textContent = t.no + '. ' + t.name + '  · ' + MODE_NM[lyMode(lyGet(t.no))]; sel.appendChild(o); });
+  teamsByNo().forEach(function (t) { var o = document.createElement('option'); o.value = t.no; o.textContent = t.no + '. ' + (t.guest ? '🌟초청 ' : '') + t.name + '  · ' + MODE_NM[lyMode(lyGet(t.no))]; sel.appendChild(o); });
   lyListUpd();
   sel.value = stageNo; lyEdLoad(stageNo); $('lyEd').hidden = false; setTimeout(function () { $('lyTa').focus(); }, 50);
 }
@@ -1224,7 +1236,7 @@ function stageApply() {
     if (!lyOn()) lyToggle(true); else lyLoad();
     if (o.auto) setTimeout(function () { var v = $('lyVid'); if (v ? v.paused : (ytState !== 1 && ytState !== 3)) lyPlay(); }, 2600);
   } else if (lyOn()) lyToggle(false);
-  if (m === 'board') showQr(12);
+  if (m === 'board' && !guestOf(stageNo)) showQr(12);
   if (m === 'site') ytSiteOpen(o.url);
   if (pipWin) pipUpd();
   toast('🎤 ' + nameOf(stageNo) + ' · ' + MODE_NM[m]);
