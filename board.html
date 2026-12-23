@@ -120,6 +120,17 @@
   body[data-mode=stage] #openPill, body[data-mode=all] #openPill { display: inline-block; }
 
   /* ----- 응원 메시지 (하트와 함께 날아가는 글) ----- */
+  /* 초청 손님 카드: 응원 메시지 = 화면 가운데 큰 황금 배너, 후원 = 황금 팝업 */
+  #vipBox { position: fixed; left: 0; right: 0; top: 18vh; z-index: 16; display: flex; justify-content: center; pointer-events: none; }
+  .vipm { max-width: 80vw; text-align: center; padding: 3vh 5vw 3.4vh; border-radius: 4vh; color: #2b1600; background: linear-gradient(135deg, #fff3b0, #ffd23f 45%, #ffae00); border: .5vh solid #fff; box-shadow: 0 0 8vh rgba(255,210,63,.95), 0 0 2vh #fff inset; animation: vipIn var(--dur, 6.5s) ease forwards; }
+  .vipm .vt { font-size: clamp(14px, 2.6vh, 32px); font-weight: 900; letter-spacing: .3em; color: #9a3412; }
+  .vipm .vx { font-size: clamp(28px, 7vh, 96px); font-weight: 900; line-height: 1.2; margin: 1vh 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .vipm .vw { font-size: clamp(16px, 3.2vh, 40px); font-weight: 800; color: #7c2d12; }
+  @keyframes vipIn { 0% { transform: scale(.3) rotate(-4deg); opacity: 0; } 8% { transform: scale(1.12) rotate(1deg); opacity: 1; } 14% { transform: scale(1) rotate(0); } 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(.9) translateY(-6vh); opacity: 0; } }
+  body.lyr[data-mode=stage] #vipBox { top: 4vh; } body.lyr[data-mode=stage] .vipm { zoom: .6; }
+  body:not([data-mode=stage]):not([data-mode=all]) #vipBox { display: none; }
+  .pop.vip { background: linear-gradient(135deg, #ffb300, #ff2d6f 60%, #7c1dff); box-shadow: 0 0 120px rgba(255,200,0,.95); border: .6vh solid #ffe680; }
+  .pop.vip .rib { color: #fff6c2 !important; }
   #msgFly { position: fixed; inset: 0; z-index: 14; overflow: hidden; pointer-events: none; }
   body:not([data-mode=stage]):not([data-mode=all]) #msgFly { display: none; }
   .fm { position: absolute; bottom: -12vh; display: flex; align-items: center; gap: .8vh; max-width: 46vw; padding: 1.1vh 2vh 1.1vh 1.3vh; border-radius: 99px; pointer-events: auto; cursor: pointer;
@@ -215,6 +226,7 @@
 </style>
 </head>
 <body data-mode="stage">
+<div id="vipBox"></div>
 <div id="seatOv" hidden style="position:fixed;inset:0;z-index:500;background:#fff"><iframe id="seatFr" style="border:0;width:100%;height:100%"></iframe><button onclick="seatShow(false)" style="position:fixed;top:10px;right:12px;z-index:501;font-size:16px;padding:6px 12px;border-radius:8px;border:none;background:#111;color:#fff;opacity:.35">✕ 닫기 (Esc)</button></div>
 <div id="login">
   <div style="font-size:34px;font-weight:900;color:var(--gold)">🎤 슈퍼챗 전광판</div>
@@ -389,7 +401,20 @@ function pumpMsgs() {
   msgBusy = true; flyMsg(msgQ.shift());
   setTimeout(function () { msgBusy = false; pumpMsgs(); }, msgQ.length > 4 ? 450 : 1100);
 }
+var vipQ = [], vipOn = false;
+function vipMsg(m) { vipQ.push(m); if (!vipOn) vipNext(); }
+function vipNext() {
+  var m = vipQ.shift(); if (!m) { vipOn = false; return; } vipOn = true;
+  var dur = vipQ.length ? 4.5 : 6.5, el = document.createElement('div'); el.className = 'vipm'; el.style.setProperty('--dur', dur + 's');
+  el.innerHTML = '<div class="vt">🌟 초청 손님의 응원 🌟</div><div class="vx"></div><div class="vw"></div>';
+  el.querySelector('.vx').textContent = '💖 ' + m.text; el.querySelector('.vw').textContent = '- ' + m.who;
+  $('vipBox').innerHTML = ''; $('vipBox').appendChild(el);
+  try { var ly = lyOn(), cx = innerWidth / 2, cy = innerHeight * (ly ? .12 : .3); fxBurst('confetti', ly ? 40 : 90, cx, cy, 1.2); fxBurst('spark', 30, cx, cy, 1.1); if (!ly) flash(); } catch (e) {}
+  try { if (typeof chime === 'function') chime(); } catch (e) {}
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); vipNext(); }, dur * 1000);
+}
 function flyMsg(m) {
+  if (m.vip) { vipMsg(m); return; }
   var box = $('msgFly'), el = document.createElement('div'), dur = 9 + Math.random() * 2.5, lv = heatLevel();
   el.className = 'fm' + (lv ? ' lv' + lv : ''); el.style.left = (lyOn() ? (Math.random() < .5 ? 1 + Math.random() * 5 : 72 + Math.random() * 3) : (4 + Math.random() * 42)) + 'vw'; el.style.setProperty('--dur', dur + 's'); el.style.setProperty('--sw', (Math.random() < .5 ? -1 : 1) * (1.5 + Math.random() * 3) + 'vw');
   el.title = '클릭하면 이 메시지를 숨깁니다';
@@ -646,14 +671,15 @@ function hint(t) { var h = $('hint'); h.innerText = t; h.style.display = t ? 'bl
 function tierOf(a) { return a >= TIERS[3] ? 4 : a >= TIERS[2] ? 3 : a >= TIERS[1] ? 2 : 1; }
 function runQueue() {
   if (showing || !queue.length) return;
-  var d = queue.shift(), tr = tierOf(d.amt), fast = queue.length >= 3, dur = ({ 1: 1.9, 2: 2.5, 3: 3.2, 4: 4.2 })[tr] * (fast ? .5 : 1);
+  var d = queue.shift(), tr = d.vip ? Math.max(3, tierOf(d.amt)) : tierOf(d.amt), fast = queue.length >= 3, dur = ({ 1: 1.9, 2: 2.5, 3: 3.2, 4: 4.2 })[tr] * (fast ? .5 : 1);
   showing = d;
-  var p = document.createElement('div'); p.className = 'pop t' + tr; p.style.setProperty('--dur', dur + 's');
+  var p = document.createElement('div'); p.className = 'pop t' + tr + (d.vip ? ' vip' : ''); p.style.setProperty('--dur', dur + 's');
   var rib = tr === 4 ? 'MEGA SUPER CHAT' : tr === 3 ? 'SUPER CHAT !!' : tr === 2 ? 'SUPER CHAT' : '후원';
+  if (d.vip) rib = '🌟 초청 손님 SUPER CHAT 🌟';
   p.innerHTML = (tr >= 2 ? '<div class="rays"></div>' : '') + '<div class="rib"></div><div class="amt"></div><div class="who"></div><div class="to"></div>';
   p.querySelector('.rib').innerText = rib;
   p.querySelector('.amt').innerHTML = '+' + fmt(d.amt) + '<span>C</span>';
-  p.querySelector('.who').innerText = d.who + ' 님의 후원!';
+  p.querySelector('.who').innerText = (d.vip ? '🌟 ' : '') + d.who + ' 님의 후원!';
   p.querySelector('.to').innerText = (VIEW === 'work' ? '👏 ' : '→ ') + (d.tname || nameOf(d.team));
   $('pop').innerHTML = ''; $('pop').appendChild(p);
   // 효과
