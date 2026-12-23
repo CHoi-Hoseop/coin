@@ -166,7 +166,8 @@
   #login input { font-size: 30px; padding: 12px 18px; width: 280px; text-align: center; border-radius: 12px; border: 2px solid var(--vio); background: #14102a; color: #fff; letter-spacing: 6px; }
   #login button { font-size: 20px; padding: 12px 28px; border: 0; border-radius: 12px; background: linear-gradient(90deg, var(--vio), var(--hot)); color: #fff; font-weight: 800; }
   #msg { color: #ff8aa8; min-height: 1.4em; }
-  #ctl { position: fixed; left: 12px; bottom: 12px; z-index: 40; width: min(440px, 92vw); background: rgba(20,16,42,.94); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 12px; opacity: 0; pointer-events: none; transition: opacity .3s; font-size: 14px; }
+  #ctl { position: fixed; left: 12px; bottom: 12px; z-index: 40; width: min(440px, 92vw); background: rgba(20,16,42,.94); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 12px; opacity: 0; pointer-events: none; transition: opacity .3s; font-size: 14px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+  #ctl::-webkit-scrollbar { width: 10px; } #ctl::-webkit-scrollbar-thumb { background: #6b5fb0; border-radius: 6px; }
   body.showctl #ctl { opacity: 1; pointer-events: auto; }
   #ctlX { float: right; margin: -4px -4px 4px 8px; padding: 6px 12px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 800; color: #fff; background: #e11d48; cursor: pointer; }
   #ctl .r { display: flex; gap: 6px; margin-bottom: 7px; align-items: center; flex-wrap: wrap; }
@@ -204,6 +205,7 @@
   body.lyr[data-mode=stage] #qrMini { transform: scale(.7); transform-origin: bottom right; right: 1.5vw; bottom: 1.5vh; }
   /* 가사 편집 창 */
   #lyEd { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; }
+  #lyEd .bx { max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; }
   #lyEd .bx { width: min(760px, 94vw); max-height: 94vh; overflow: auto; background: #14102a; border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 16px 18px; color: #fff; font-size: 15px; }
   #lyEd h3 { margin: 0 0 10px; font-size: 20px; } #lyEd textarea { width: 100%; height: 38vh; font-size: 16px; line-height: 1.5; background: #0b0918; color: #fff; border: 1px solid #5b4fa8; border-radius: 10px; padding: 10px; }
   #lyEd select, #lyEd input[type=text] { font-size: 15px; padding: 7px 9px; border-radius: 8px; border: 1px solid #5b4fa8; background: #0b0918; color: #fff; }
@@ -287,7 +289,7 @@
     <div class="r"><button onclick="snap('manual',true)">📸 지금 캡처</button><button id="btnShot" onclick="toggleShot()">📸 자동 캡처 켜짐</button></div>
     <div class="r"><button onclick="showQr(0)">📱 후원 QR 크게 (Q)</button><button onclick="newKey()">🔑 QR 재발급</button></div>
     <div class="r"><button class="go" id="btnPip" onclick="pipOpen()">🪟 떠 있는 미니 전광판 (W) · 유튜브 사이트 위에</button></div>
-    <div class="r"><button class="go" onclick="ytQuick()">▶ 유튜브 링크 바로 틀기 (Y)</button><button id="btnYtCtl" onclick="ytCtl()">🖱 영상 직접 만지기 (M)</button></div>
+    <div class="r"><button class="go" onclick="ytQuick()">▶ 유튜브 링크 바로 틀기 (Y)</button><button class="go" onclick="songNext(1)">⏭ 같은 팀 다음 곡 (N)</button><button id="btnYtCtl" onclick="ytCtl()">🖱 영상 직접 만지기 (M)</button></div>
     <div class="r"><button id="btnLyr" onclick="lyToggle()">🎵 가사·영상 모드 (L)</button><button onclick="lyEdOpen()">🎬 팀별 무대 화면 설정 (E)</button><button onclick="lyStep(-1)">▲ 이전 줄</button><button onclick="lyStep(1)">▼ 다음 줄</button><button onclick="lyPlay()">⏯ 영상 (V)</button></div>
   </div>
   <div class="r"><button id="btnSnd" onclick="toggleSound()">🔊 효과음 끄기</button><button id="btnLive" onclick="toggleLive()">🔕 공연 중 소리 꺼짐</button><button id="btnMsg" onclick="toggleMsg()">💌 응원 메시지 켜짐</button><button onclick="clearMsgs()">🧹 화면 메시지 지우기</button><button onclick="toggleFull()">⛶ 전체화면</button><button onclick="testFx()">✨ 팝업 시험</button></div>
@@ -748,6 +750,7 @@ var ctlT = null;
 function showCtl(ms) { document.body.classList.add('showctl'); clearTimeout(ctlT); ctlT = setTimeout(function () { document.body.classList.remove('showctl'); }, ms || 4000); }
 var ctlOff = 0;   // 닫기 버튼을 누른 뒤 잠시 동안은 마우스를 움직여도 조작판이 다시 나타나지 않음
 function hideCtl() { document.body.classList.remove('showctl'); clearTimeout(ctlT); ctlOff = Date.now() + 8000; }
+addEventListener('wheel', function (e) { if ($('ctl').contains(e.target) && document.body.classList.contains('showctl')) showCtl(6000); }, { passive: true });
 addEventListener('mousemove', function () { if (!$('login').hidden || Date.now() < ctlOff) return; showCtl(4000); });
 addEventListener('keydown', function (e) {
   if (!$('login').hidden) return;
@@ -758,6 +761,7 @@ addEventListener('keydown', function (e) {
   if (VIEW !== 'work' && (k === 'l' || k === 'L')) { lyToggle(); return; }
   if (VIEW !== 'work' && (k === 'e' || k === 'E')) { lyEdOpen(); return; }
   if (VIEW !== 'work' && (k === 'y' || k === 'Y')) { ytQuick(); return; }
+  if (VIEW !== 'work' && (k === 'n' || k === 'N')) { songNext(e.shiftKey ? -1 : 1); return; }
   if (VIEW !== 'work' && (k === 'w' || k === 'W')) { pipOpen(); return; }
   if (lyOn()) {   // 가사 모드: ↓·스페이스·PageDown(프레젠터 리모컨) = 다음 줄, ↑·PageUp = 이전 줄
     if (k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') { e.preventDefault(); lyStep(1); return; }
@@ -1043,6 +1047,20 @@ function ytQuick() {
   if (o.mode === 'site') { stageApply(); return; }
   if (lyOn()) lyLoad(); else lyToggle(true);
   setTimeout(function () { if (ytState !== 1) lyPlay(); }, 2500);   // 불러온 뒤 자동 재생 시도
+}
+// 같은 팀이 여러 곡 → N 키로 다음 곡 바로 연결 (마지막 곡 다음은 1곡으로)
+function songNext(d) {
+  if (VIEW === 'work' || !data) return;
+  var md = data.media && data.media[String(stageNo)], list = (md && md.songs || []).filter(function (x) { return ytId(x.yt); });
+  if (list.length < 2) { toast('[' + nameOf(stageNo) + '] 팀은 곡이 하나예요'); return; }
+  var o = lyGet(stageNo), cur = ytId(o.url), i = -1;
+  list.forEach(function (x, k) { if (ytId(x.yt) === cur) i = k; });
+  var j = (i + (d || 1) + list.length) % list.length, x = list[j];
+  delete o.fromForm; o.bg = 'yt'; o.url = x.yt; if (o.mode !== 'site') o.mode = 'embed'; lyPut(stageNo, o);
+  toast('🎶 ' + (j + 1) + '/' + list.length + '곡' + (x.what ? ' · ' + x.what : ''));
+  if (o.mode === 'site') { stageApply(); return; }
+  if (lyOn()) lyLoad(); else lyToggle(true);
+  setTimeout(function () { if (ytState !== 1) lyPlay(); }, 2500);
 }
 function ytListen(f) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'lyYt' }), '*'); } catch (e) {} }
 addEventListener('message', function (e) {
