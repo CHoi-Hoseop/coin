@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장기자랑 강당 좌석배치도 (3·2·1학년 순)</title>
+<style>
+  body { font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; margin: 16px; color: #111; background: #fff; }
+  h1 { text-align: center; font-size: 24px; margin: 6px 0; }
+  .stage { text-align: center; font-weight: 900; font-size: 22px; background: #e5e7eb; padding: 6px; margin: 0 0 8px 44px; border-radius: 6px; }
+  .wrap { overflow-x: auto; }
+  table.g { border-collapse: separate; border-spacing: 0; margin: 0 auto; }
+  table.g td { width: 30px; height: 28px; border: 1px solid #555; font-size: 11px; text-align: center; padding: 0; position: relative; }
+  table.g td.rl { border: none; font-size: 13px; font-weight: 700; width: 40px; text-align: right; padding-right: 4px; }
+  table.g td.gap { border: none; width: 12px; }
+  table.g tr.hgap td { border: none; height: 12px; }
+  table.g td.t { font-weight: 900; font-size: 10px; }
+  td.inv { background: #d1d5db; color: #374151; font-size: 10px; }
+  table.g td.lab { font-size: 16px; font-weight: 900; }
+  td.empty { background: #fff; color: #9ca3af; }
+  .panel { max-width: 1200px; margin: 16px auto; display: flex; flex-wrap: wrap; gap: 16px; }
+  .box { border: 1px solid #d1d5db; border-radius: 10px; padding: 10px 14px; }
+  .box h3 { margin: 0 0 6px; font-size: 15px; }
+  .cnt { display: grid; grid-template-columns: auto repeat(9, 52px); gap: 4px; align-items: center; font-size: 13px; }
+  .cnt input { width: 46px; font-size: 14px; padding: 3px; text-align: center; border: 1px solid #9ca3af; border-radius: 6px; }
+  .cnt input.miss { border: 2px solid #dc2626; background: #fef2f2; }
+  .sum { font-size: 14px; line-height: 1.7; }
+  .warn { color: #b91c1c; font-weight: 800; }
+  .ok { color: #15803d; font-weight: 800; }
+  button.p { font-size: 15px; padding: 8px 16px; border-radius: 8px; border: none; background: #1d4ed8; color: #fff; font-weight: 800; cursor: pointer; }
+  .foot { text-align: center; font-size: 22px; font-weight: 900; margin-top: 6px; }
+  body.bd { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; }
+  body.bd .panel { display: none; }
+  body.bd #sheet { transform-origin: top center; }
+  @media print {
+    @page { size: A3 landscape; margin: 8mm; }
+    .noprint { display: none !important; }
+    body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    table.g td { width: 31px; height: 30px; }
+  }
+</style>
+</head>
+<body>
+<div id="sheet"><div class="stage">전면강단</div>
+<div class="wrap"><table class="g" id="g"></table></div>
+<div class="foot">2026 문화 아고라 · 장기자랑 강당 좌석배치도</div></div>
+
+<div class="panel noprint">
+  <div class="box">
+    <h3>반별 학생 수 (고치면 바로 다시 배치돼요 · 담임 1석은 자동 추가)</h3>
+    <div class="cnt" id="cnt"></div>
+  </div>
+  <div class="box sum" id="sum"></div>
+  <div class="box">
+    <h3>인쇄</h3>
+    <button class="p" onclick="window.print()">🖨 인쇄 (A3 가로)</button>
+    <div style="font-size:12px;margin-top:6px;color:#555">A4로 뽑으려면 인쇄 창에서 용지를 A4, 배율 '페이지에 맞춤'으로 바꾸세요.</div>
+  </div>
+</div>
+
+<script>
+var ROWS = 'ABCDEFGHIJKLMNOPQR'.split('');
+var COLS = [[1, 8], [9, 17], [18, 26], [27, 34]];   // 네 블록(세로 묶음)
+var RES = [0, 0, 1, 2];                              // 블록별 비우는 앞줄 수: 3구역 A열(1줄), 4구역 A·B열(초청석)
+var DEF = {
+  3: [23, 18, 19, 19, 23, 26, 21, 24, ''],
+  2: [19, 19, 18, 19, 23, 22, 22, 22, ''],
+  1: [22, 21, 23, 21, 21, 21, 22, 20, '']
+};
+var KEY = 'seat-counts-v1', counts;
+try { counts = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { counts = null; }
+if (!counts) counts = JSON.parse(JSON.stringify(DEF));
+
+var PAL = {
+  3: ['#f4b183', '#ffd966', '#c58cf7', '#ff9b9b', '#a9d08e', '#5ec4f2', '#9be564', '#ff99ee', '#8fb4e3'],
+  2: ['#ffe699', '#6c9bfa', '#ffc000', '#fb923c', '#92d050', '#f87171', '#e9a8ff', '#fd9a6b', '#ffff66'],
+  1: ['#b4a7ff', '#34c38f', '#fbbf24', '#7dd3fc', '#f472b6', '#86efac', '#fca5a5', '#c4b5fd', '#fdba74']
+};
+
+function build() {
+  // 칸 만들기
+  var seat = {};   // key r|c → {cls, t}
+  var cols = COLS.map(function (b, i) {
+    var w = b[1] - b[0] + 1, start = RES[i];
+    return { i: i, a: b[0], w: w, start: start, cap: w * (ROWS.length - start), used: 0 };
+  });
+  function depth(c) { return (c.start * c.w + c.used) / c.w; }
+  function pos(c, k) { var n = c.start * c.w + k; return { r: Math.floor(n / c.w), c: c.a + (n % c.w) }; }
+  var classes = [], over = 0;
+  [3, 2, 1].forEach(function (g) {
+    counts[g].forEach(function (v, k) {
+      var n = parseInt(v, 10); if (!(n > 0)) return;
+      classes.push({ g: g, k: k + 1, n: n, need: n + 1, color: PAL[g][k], cells: [] });
+    });
+  });
+  classes.forEach(function (cl) {
+    var left = cl.need, first = true;
+    while (left > 0) {
+      var cand = cols.filter(function (c) { return c.cap - c.used >= left; });
+      if (!cand.length) cand = cols.filter(function (c) { return c.cap > c.used; });
+      if (!cand.length) { over += left; break; }
+      cand.sort(function (a, b) { return depth(a) - depth(b) || a.i - b.i; });
+      var c = cand[0], take = Math.min(left, c.cap - c.used);
+      for (var j = 0; j < take; j++) {
+        var p = pos(c, c.used + j);
+        seat[p.r + '|' + p.c] = { cl: cl, t: false };
+        cl.cells.push({ r: p.r, c: p.c, b: c.i });
+      }
+      c.used += take; left -= take; first = false;
+    }
+  });
+  // 담임석: 그 반 자리 중 통로 쪽 끝(구역 가장자리) 칸, 가장 앞줄 우선
+  classes.forEach(function (cl) {
+    var best = null, bs = 1e9;
+    cl.cells.forEach(function (p) {
+      var a = COLS[p.b][0], z = COLS[p.b][1], prefL = p.b < 3;
+      var edge = p.c === a ? (prefL ? 0 : 1) : p.c === z ? (prefL ? 1 : 0) : -1;
+      if (edge < 0) return;
+      var sc = p.r * 10 + edge; if (sc < bs) { bs = sc; best = p; }
+    });
+    if (!best && cl.cells.length) best = cl.cells[0];
+    if (best) seat[best.r + '|' + best.c].t = true;
+  });
+  // 반 이름 넣을 칸: 무게중심에 가장 가까운 칸 (담임석 제외)
+  classes.forEach(function (cl) {
+    if (!cl.cells.length) return;
+    var mr = 0, mc = 0; cl.cells.forEach(function (p) { mr += p.r; mc += p.c; });
+    mr /= cl.cells.length; mc /= cl.cells.length;
+    var best = null, bd = 1e9;
+    cl.cells.forEach(function (p) {
+      var s = seat[p.r + '|' + p.c]; if (s.t) return;
+      var d = (p.r - mr) * (p.r - mr) * 1.6 + (p.c - mc) * (p.c - mc);
+      if (d < bd) { bd = d; best = p; }
+    });
+    if (best) seat[best.r + '|' + best.c].lab = true;
+  });
+
+  // 표 그리기
+  var h = '';
+  ROWS.forEach(function (R, r) {
+    if (r === 9) h += '<tr class="hgap"><td colspan="40"></td></tr>';
+    h += '<tr><td class="rl">' + R + '열</td>';
+    for (var c = 1; c <= 34; c++) {
+      if (c === 9 || c === 18 || c === 27) h += '<td class="gap"></td>';
+      var s = seat[r + '|' + c];
+      var bi = c <= 8 ? 0 : c <= 17 ? 1 : c <= 26 ? 2 : 3;
+      if (r < RES[bi]) { h += '<td class="inv">' + (bi === 3 ? '초청' : '비움') + '</td>'; continue; }
+      if (!s) { h += '<td class="empty">' + c + '</td>'; continue; }
+      var txt = s.t ? '담임' : s.lab ? s.cl.g + '-' + s.cl.k : '';
+      var cls = s.t ? 't' : s.lab ? 'lab' : '';
+      h += '<td class="' + cls + '" style="background:' + s.cl.color + '"' + (s.lab ? ' title="' + s.cl.g + '-' + s.cl.k + '"' : '') + '>' + txt + '</td>';
+    }
+    h += '</tr>';
+  });
+  document.getElementById('g').innerHTML = h;
+  // 반 이름은 칸보다 길어서 겹치지 않게 살짝 넘치도록
+  Array.prototype.forEach.call(document.querySelectorAll('td.lab'), function (td) { td.style.overflow = 'visible'; td.style.whiteSpace = 'nowrap'; });
+
+  // 요약
+  var stu = 0, tch = 0, miss = [];
+  [3, 2, 1].forEach(function (g) { counts[g].forEach(function (v, k) { var n = parseInt(v, 10); if (n > 0) { stu += n; tch++; } else miss.push(g + '-' + (k + 1)); }); });
+  var cap = cols.reduce(function (a, c) { return a + c.cap; }, 0);
+  var s = '<b>학생 ' + stu + '명 + 담임 ' + tch + '석 = ' + (stu + tch) + '석</b><br>사용 가능 ' + cap + '석 (초청석 16석 · 비운 줄 9석 제외)<br>';
+  s += over ? '<span class="warn">⚠ ' + over + '석이 모자라요!</span>' : '<span class="ok">남는 자리 ' + (cap - stu - tch) + '석</span>';
+  if (miss.length) s += '<br><span class="warn">인원 안 넣은 반: ' + miss.join(', ') + '</span>';
+  document.getElementById('sum').innerHTML = s;
+}
+
+function inputs() {
+  var h = '<div></div>';
+  for (var k = 1; k <= 9; k++) h += '<div style="text-align:center;font-weight:700">' + k + '반</div>';
+  [3, 2, 1].forEach(function (g) {
+    h += '<div style="font-weight:800">' + g + '학년</div>';
+    for (var k = 0; k < 9; k++) {
+      var v = counts[g][k] == null ? '' : counts[g][k];
+      h += '<input inputmode="numeric" data-g="' + g + '" data-k="' + k + '" value="' + v + '"' + (v === '' ? ' class="miss"' : '') + '>';
+    }
+  });
+  var box = document.getElementById('cnt'); box.innerHTML = h;
+  Array.prototype.forEach.call(box.querySelectorAll('input'), function (el) {
+    el.oninput = function () {
+      var v = el.value.replace(/[^\d]/g, ''); el.value = v;
+      counts[el.dataset.g][el.dataset.k] = v; el.className = v === '' ? 'miss' : '';
+      try { localStorage.setItem(KEY, JSON.stringify(counts)); } catch (e) {}
+      build();
+    };
+  });
+}
+var BD = /[?&]board=1/.test(location.search);
+if (BD) document.body.classList.add('bd');
+function fit() { if (!BD) return; var el = document.getElementById('sheet'); el.style.transform = 'none'; var w = el.scrollWidth, h = el.scrollHeight; var k = Math.min(innerWidth * 0.98 / w, innerHeight * 0.97 / h); el.style.transform = 'scale(' + k + ')'; el.style.marginBottom = (h * k - h) + 'px'; }
+addEventListener('resize', fit);
+addEventListener('storage', function (e) { if (e.key === KEY) { try { counts = JSON.parse(e.newValue) || counts; } catch (x) {} build(); fit(); } });
+inputs(); build(); fit();
+</script>
+</body>
+</html>
