@@ -213,6 +213,7 @@
 </style>
 </head>
 <body data-mode="stage">
+<div id="seatOv" hidden style="position:fixed;inset:0;z-index:500;background:#fff"><iframe id="seatFr" style="border:0;width:100%;height:100%"></iframe><button onclick="seatShow(false)" style="position:fixed;top:10px;right:12px;z-index:501;font-size:16px;padding:6px 12px;border-radius:8px;border:none;background:#111;color:#fff;opacity:.35">✕ 닫기 (Esc)</button></div>
 <div id="login">
   <div style="font-size:34px;font-weight:900;color:var(--gold)">🎤 슈퍼챗 전광판</div>
   <div style="color:#b9aedb">운영 PIN을 입력하세요</div>
@@ -276,6 +277,7 @@
 <div id="ctl">
   <button id="ctlX" onclick="hideCtl()" title="조작판 닫기 (H)">✕ 닫기</button>
   <div id="ctlSuper">
+    <div class="r"><button class="go" onclick="seatShow()">🪑 좌석 배치도 (A)</button></div>
     <div class="r"><button id="mStage" onclick="setMode('stage')">🎤 팀 집중</button><button id="mAll" onclick="setMode('all')">📊 전체 순위</button></div>
     <div class="r"><button onclick="stepTeam(-1)">◀</button><select id="teamSel" onchange="pickTeam(this.value)"></select><button onclick="stepTeam(1)">▶</button></div>
     <div class="r"><select id="cdSec" style="flex:0 0 auto"><option>5</option><option selected>10</option><option>15</option><option>20</option></select><span style="color:#cfc6ee">초</span><button class="go" onclick="startCountdown()">⏱ 마감 카운트다운</button></div>
@@ -737,6 +739,11 @@ function toggleSound() { sound = !sound; $('btnSnd').innerText = sound ? '🔊 �
 function toggleFull() { var d = document, e = d.documentElement; if (!d.fullscreenElement) (e.requestFullscreen || e.webkitRequestFullscreen || function () {}).call(e); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); }
 
 /* ================= 조작판 표시 / 단축키 ================= */
+function seatShow(on) {
+  if (on === undefined) on = $('seatOv').hidden;
+  if (on) { var f = $('seatFr'); if (!f.src) f.src = 'seat.html?board=1'; else try { f.contentWindow.location.reload(); } catch (e) {} hideCtl(); }
+  $('seatOv').hidden = !on;
+}
 var ctlT = null;
 function showCtl(ms) { document.body.classList.add('showctl'); clearTimeout(ctlT); ctlT = setTimeout(function () { document.body.classList.remove('showctl'); }, ms || 4000); }
 var ctlOff = 0;   // 닫기 버튼을 누른 뒤 잠시 동안은 마우스를 움직여도 조작판이 다시 나타나지 않음
@@ -746,6 +753,8 @@ addEventListener('keydown', function (e) {
   if (!$('login').hidden) return;
   var k = e.key; if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && k !== 'Escape') return;
   if (!$('lyEd').hidden) { if (k === 'Escape') lyEdClose(); return; }
+  if (!$('seatOv').hidden) { if (k === 'Escape' || k === 'a' || k === 'A') seatShow(false); return; }
+  if (VIEW !== 'work' && (k === 'a' || k === 'A')) { seatShow(true); return; }
   if (VIEW !== 'work' && (k === 'l' || k === 'L')) { lyToggle(); return; }
   if (VIEW !== 'work' && (k === 'e' || k === 'E')) { lyEdOpen(); return; }
   if (VIEW !== 'work' && (k === 'y' || k === 'Y')) { ytQuick(); return; }
