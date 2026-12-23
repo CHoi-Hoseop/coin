@@ -245,7 +245,7 @@ html, body { overscroll-behavior: none; -webkit-touch-callout: none; }
   <div id="testLog"></div>
 </section>
 
-<div id="menuEd" hidden><div class="mbox"><div class="mt">✏️ 우리 부스 메뉴·가격</div><div class="ms">고치고 [저장]을 누르면 바로 결제 가격과 안내 지도에 반영돼요. 이미 받은 결제는 그대로예요.</div><div id="meRows"></div><div class="mb"><button style="background:#6b7280" onclick="meAdd()">＋ 메뉴 추가</button></div><div id="meMsg" class="small" style="margin-top:8px"></div><div class="mb"><button style="background:#8a93a6" onclick="meClose()">닫기</button><button id="meSave" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)" onclick="meSave()">💾 저장</button></div></div></div>
+<div id="menuEd" hidden><div class="mbox"><div class="mt">✏️ 우리 부스 메뉴·가격</div><div class="ms">고치고 [저장]을 누르면 바로 결제 가격과 안내 지도에 반영돼요. 이미 받은 결제는 그대로예요.</div><div id="meRows"></div><div class="mb"><button style="background:#6b7280" onclick="meAdd()">＋ 메뉴 추가</button></div><div id="meMsg" style="margin-top:10px;font-size:17px;font-weight:800;color:#b91c1c"></div><div class="mb"><button style="background:#8a93a6" onclick="meClose()">닫기</button><button id="meSave" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)" onclick="meSave()">💾 저장</button></div></div></div>
 <div id="gate" hidden><div class="gbox">
   <div class="gt">🔒 선생님 확인</div><div class="gs">운영 PIN을 입력하세요<br>[처음 화면] = 모드 선택 · [전체화면 해제] = 전체화면 끝내고 처음 화면</div>
   <input id="gpin" class="pin" type="password" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')gateOk()">
@@ -351,26 +351,29 @@ function meOpen() {
     $('meRows').innerHTML = '';
     if (!r || !r.ok) { $('meMsg').innerText = (r && r.msg) || '불러오지 못했어요'; return; }
     (r.items.length ? r.items : [{ n: '', p: '', on: true }]).forEach(meRow);
-  }).withFailureHandler(function () { $('meRows').innerHTML = ''; $('meMsg').innerText = '연결에 실패했어요. 다시 열어 주세요.'; }).boothMenuGet(pin);
+  }).withFailureHandler(function (e) { $('meRows').innerHTML = ''; $('meMsg').innerText = '⚠ 불러오지 못했어요: ' + ((e && e.message) || '연결 실패') + (/지원하지 않는/.test((e && e.message) || '') ? '\n(서버가 옛 버전이에요 → 선생님이 Code.gs 새 버전 배포를 해야 해요)' : ''); }).boothMenuGet(pin);
 }
 function meClose() { $('menuEd').hidden = true; }
 function meSave() {
-  var items = [], bad = '';
+  var items = [], bad = '', badEl = null;
   Array.prototype.forEach.call($('meRows').querySelectorAll('.mr'), function (d) {
-    var ins = d.querySelectorAll('input'), n = ins[0].value.trim(), p = ins[1].value.trim();
-    if (!n && !p) return; if (!n) { bad = '이름이 빈 메뉴가 있어요'; return; }
-    if (!/^\d+$/.test(p)) { bad = '[' + n + '] 가격을 숫자로 적어 주세요'; return; }
+    var ins = d.querySelectorAll('input'), n = ins[0].value.trim(), p = String(ins[1].value).replace(/[^\d]/g, '');
+    if (!n && !p) return; if (bad) return;
+    if (!n) { bad = '메뉴 이름이 빈 줄이 있어요 (빨간 칸)'; badEl = ins[0]; return; }
+    if (!p) { bad = '[' + n + '] 가격(코인)을 숫자로 적어 주세요 (빨간 칸)'; badEl = ins[1]; return; }
     items.push({ n: n, p: +p, on: ins[2].checked });
   });
-  if (bad) { $('meMsg').innerText = '⚠ ' + bad; return; }
+  Array.prototype.forEach.call($('meRows').querySelectorAll('input'), function (x) { x.style.borderColor = ''; });
+  if (bad) { $('meMsg').innerText = '⚠ ' + bad; if (badEl) { badEl.style.borderColor = '#dc2626'; badEl.focus(); badEl.scrollIntoView({ block: 'center' }); } return; }
   if (!items.length) { $('meMsg').innerText = '⚠ 메뉴를 하나 이상 적어 주세요'; return; }
-  $('meSave').disabled = true; $('meMsg').innerText = '저장 중…';
+  $('meSave').disabled = true; $('meSave').innerText = '⏳ 저장 중…'; $('meMsg').style.color = '#1d4ed8'; $('meMsg').innerText = '저장 중이에요…';
+  var meT = setTimeout(function () { $('meSave').disabled = false; $('meSave').innerText = '💾 저장'; $('meMsg').style.color = '#b91c1c'; $('meMsg').innerText = '⚠ 서버 응답이 늦어요. 와이파이를 확인하고 [저장]을 다시 눌러 주세요.'; }, 25000);
   google.script.run.withSuccessHandler(function (r) {
-    $('meSave').disabled = false;
+    clearTimeout(meT); $('meSave').disabled = false; $('meSave').innerText = '💾 저장'; $('meMsg').style.color = '#b91c1c';
     if (!r || !r.ok) { $('meMsg').innerText = '⚠ ' + ((r && r.msg) || '저장하지 못했어요'); return; }
     boot.booths = r.booths || []; target.program = (boot.booths.length === 1 && boot.booths[0].program !== '직접입력') ? boot.booths[0].program : '';
     meClose(); if ($('vRun').hidden && boot.booths.length) startRun(); else renderCfg(); toast('ok', r.msg);
-  }).withFailureHandler(function () { $('meSave').disabled = false; $('meMsg').innerText = '⚠ 연결에 실패했어요. 다시 눌러 주세요.'; }).boothMenuSave(pin, items);
+  }).withFailureHandler(function (e) { clearTimeout(meT); $('meSave').disabled = false; $('meSave').innerText = '💾 저장'; $('meMsg').style.color = '#b91c1c'; $('meMsg').innerText = '⚠ 저장하지 못했어요: ' + ((e && e.message) || '연결 실패') + (/지원하지 않는/.test((e && e.message) || '') ? '\n(서버가 옛 버전이에요 → 선생님이 Code.gs 새 버전 배포를 해야 해요)' : ''); }).boothMenuSave(pin, items);
 }
 function boothLogout() {
   try { localStorage.removeItem(boothPwKey()); } catch (e) {}
